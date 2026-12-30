@@ -370,11 +370,11 @@ async auth(){
   if(!CLOUD.okId(id)){er('아이디는 한글, 영어, 숫자로 2~10글자예요.');return $('#uid').focus()}if(!pwOk()||(up&&!mailOk()))return;const to=up?email():'',boss=who==='boss',gn=up&&boss?$('#gn').value.trim():'';if(up&&boss&&!gn){er('모임 이름을 적어 주세요.');return $('#gn').focus()}
   b.disabled=true;er('');
   try{
-    await(up?CLOUD.signup:CLOUD.login)(id,pw);
+    let nu=up;try{await(up?CLOUD.signup:CLOUD.login)(id,pw)}catch(e){if(!boss||!up||e.code!=='EMAIL_EXISTS')throw e;try{await CLOUD.login(id,pw)}catch(x){throw e}nu=false} /* 전에 중간에 멈춘 관리자 가입은 이어서 합니다 */
     if(boss){
       try{
-        let g=up?null:await CLOUD.group();
-        if(!g&&!up&&(await CLOUD.island(CLOUD.user.uid)||await CLOUD.rule()))throw{code:'NOT_BOSS'};
+        let g=nu?null:await CLOUD.group();
+        if(!g&&!nu&&(await CLOUD.island(CLOUD.user.uid)||await CLOUD.rule()))throw{code:'NOT_BOSS'};
         if(!g){g={name:gn||id,max:MAXG,pay:PAY,bonus:BONUS};await CLOUD.setGroup(g)}
       }catch(e){CLOUD.forget();throw e}
       CLOUD.role('boss');if(to)try{await CLOUD.setMail(pw,to)}catch(e){console.warn(e.code||e);toast('이메일은 아직 등록하지 못했어요. 내 계정에서 다시 해 주세요.')}
