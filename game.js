@@ -200,11 +200,9 @@ function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim()
 
 /* ---------- 아이디와 로그인 ---------- */
 const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_MAIL:'이 이메일로 등록한 아이디가 없어요. 다른 이메일로 등록했는지 확인해 주세요.',MAIL_PW:'메일의 링크에서 정한 비밀번호와 달라요. 다시 확인해 주세요.',INVALID_EMAIL:'이메일 주소를 다시 확인해 주세요.',RESET_PASSWORD_EXCEED_LIMIT:'메일을 너무 많이 보냈어요. 조금 뒤에 다시 해 주세요.',QUOTA_EXCEEDED:'오늘 보낼 수 있는 메일을 다 썼어요. 내일 다시 해 주세요.',OLD_KEY:'이 아이디의 비밀번호를 바꿀 수 없어요. 어른에게 알려 주세요.',NOT_BOSS:"아이가 쓰는 아이디예요. 창을 닫고 '내 섬으로 가기'를 눌러 주세요.",ALREADY:'이미 목록에 있는 아이예요.',TAKEN:'이미 다른 관리자와 연결된 아이디예요.',IS_BOSS:'관리자 아이디는 아이로 연결할 수 없어요.',PERMISSION_DENIED:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',Missing:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
-let mode='signup',who='kid',found=null,picT,picW='';
+let mode='signup',who='kid',found=null;
 const seen=()=>{try{return JSON.parse(localStorage.getItem('my-island-ids'))||[]}catch(e){return[]}},remember=()=>localStorage.setItem('my-island-ids',JSON.stringify([...new Set([CLOUD.user.id,...seen()])].slice(0,8)));
-function home(v){$('#home').hidden=!v;if(v){$('#hud').hidden=$('#dock').hidden=true;BGM.play('isle');paint()}}
-async function paint(){const e=$('#pic'),w=e.clientWidth,h=e.clientHeight,k=w+'x'+h;if(!W.poster||!w||k===picW)return;picW=k;const q=Math.min(2,Math.max(1,devicePixelRatio||1),2200/w),u=await W.poster(Math.round(w*q),Math.round(h*q));if(!u||k!==picW)return;const i=new Image;i.alt='';i.onload=()=>URL.revokeObjectURL(u);i.src=u;e.replaceChildren(i)}
-addEventListener('resize',()=>{clearTimeout(picT);picT=setTimeout(()=>{if(!$('#home').hidden)paint()},300)});
+function home(v){$('#home').hidden=!v;if(v){$('#hud').hidden=$('#dock').hidden=true;BGM.play('isle')}}
 const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='',id='upw')=>`<div class="pw"><input type="password" id="${id}" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
 /* 새 비밀번호는 두 번 받아서 같은지 봅니다 */
 const pwTwice=t=>`<label for="upw">${t}</label>${pwBox(true,'6글자 이상')}<label for="upw2">${t} 한 번 더</label>${pwBox(true,'똑같이 한 번 더 써 주세요','upw2')}`;
