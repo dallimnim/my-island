@@ -15,7 +15,7 @@ const PRE=[['📚','책 읽기 20분'],['✏️','문제집 2쪽'],['🏃','줄�
 const ICON=['⭐','📚','✏️','🏃','🧹','🎹','🔤','📝','🎨','⚽','🥦','💧','🐶','😴'];
 const TALK=['오늘도 만나서 반가워!','우리 섬 정말 예쁘다!','오늘은 어떤 선물을 받았어?','여기서 놀면 시간 가는 줄 몰라!','너랑 친구라서 좋아!','꽃을 더 심으면 어떨까?','바닷바람이 시원해!','나도 너처럼 부지런해질래!'];
 const room0=()=>({wall:0,floor:0,placed:[]});
-const fresh=()=>({land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true});
+const fresh=()=>({land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
 let S=fresh(),sheet='',sel='',cal=0,first=true,shown=today();
 function clean(o){
   if(!o||o.v!==2||!Array.isArray(o.goals)||!Array.isArray(o.placed)||!Array.isArray(o.friends)||!Array.isArray(o.eggs)||typeof o.days!=='object'||!o.days)throw Error('format');
@@ -65,7 +65,7 @@ async function pull(force){
 let other;
 const sum=o=>`미션 ${Object.values(o.days).reduce((a,r)=>a+r.done.length,0)}개, 코인 ${o.coins.toLocaleString('ko-KR')}, 친구 ${o.friends.length}`;
 function choose(o,rev){other={o,rev};ask(`<h2>섬이 두 개예요</h2><p>두 태블릿에서 따로 놀았어요. 어느 섬으로 계속할까요?</p><div class="note"><b>이 태블릿의 섬</b><br>${sum(S)}<br><button class="main" data-a="keepMine" style="margin-top:8px">이 섬으로</button></div><div class="note"><b>다른 태블릿의 섬</b><br>${sum(o)}<br><button class="main" data-a="keepOther" style="margin-top:8px">저 섬으로</button></div><p class="soft">고르지 않은 섬은 사라져요. 잘 모르겠으면 부모님께 물어보세요.</p>`,false,true)}
-function show(o){if(decoOn){settle();ACT.decoEnd()}go(false);S=o;first=!S.isle;if(!first)freeze();save(true);lastR=0;W.setHero(S.look);sync();open('')}
+function show(o){if(decoOn){settle();ACT.decoEnd()}go(false);S=o;BGM.set(S.music);first=!S.isle;if(!first)freeze();save(true);lastR=0;W.setHero(S.look);sync();open('')}
 let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3200)}
 
 /* ---------- 날짜와 한 주 ---------- */
@@ -94,7 +94,7 @@ let lastR=0,inRoom=false;const cur=()=>inRoom?S.room.placed:S.placed;
 function go(v){
   if(v===inRoom)return;const f=$('#fade');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),260);
   sheet='';$('#sheet').hidden=true;$('#bubble').hidden=true;bub=-1;if(decoOn){settle();decoOn=false;$('#deco').hidden=true;W.deco(false)}
-  inRoom=v;W.enter(v,S.room.wall,S.room.floor);W.setPlaced(cur());tune(v?[523,659]:[659,523]);inset();hud();
+  inRoom=v;BGM.play(v?'room':'isle');W.enter(v,S.room.wall,S.room.floor);W.setPlaced(cur());tune(v?[523,659]:[659,523]);inset();hud();
 }
 function sync(){const r=radius();if(r!==lastR){if(lastR&&r>lastR)setTimeout(()=>toast('섬이 더 넓어졌어요!'),600);lastR=r;W.setIsland(r)}W.setPlaced(cur());W.setFriends(S.friends.map(f=>({...f,stage:grown(f)})));W.setEggs(S.eggs)}
 const pic=(st,sp,sh,c='')=>`<img src="${ART[st+'-'+sp]}" alt="" class="${sh?'gold ':''}${c}">`;
@@ -108,7 +108,7 @@ let shopCat='tree';
 /* ---------- 늘 보이는 화면 ---------- */
 const dayCell=([k,r],btn)=>{const c=full(r)?'ok':r.done.length?'part':'',t=full(r)?'★':r.list.length?(k>today()?'·':r.done.length+'/'+r.list.length):'쉼',cls=`day ${c} ${k===today()?'now':''} ${btn&&k===sel?'sel':''}`;return btn?`<button class="${cls}" data-a="day" data-v="${k}" ${canTouch(k)?'':'disabled'}>${DAY[wd(k)]}<i>${t}</i></button>`:`<div class="${cls}">${DAY[wd(k)]}<i>${t}</i></div>`};
 function hud(){
-  if(first)return;const r=rec(today()),left=r.list.filter(g=>!r.done.includes(g.id)).length,w=weekInfo();
+  if(first||!$('#home').hidden)return;const r=rec(today()),left=r.list.filter(g=>!r.done.includes(g.id)).length,w=weekInfo();
   $('#hud').hidden=decoOn||sheet==='closet';$('#hud').innerHTML=`<div class="where"><b>${inRoom?'내 방':esc(S.isle)}</b><span class="money" aria-label="코인 ${S.coins}">${coin(S.coins)}</span><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'내 방 가기'}</button></div><div class="week" aria-label="이번 주 미션">${w.days.map(d=>dayCell(d)).join('')}</div>`;
   $('#dock').hidden=decoOn;document.body.classList.toggle('open',!!sheet);
   $('#dock').innerHTML=[['mission','<img src="img/i-4.png" alt="">','미션',left||''],['shop',thumb('shopstall'),'상점',Object.values(S.bag).reduce((a,b)=>a+b,0)||''],['closet',`<img src="${W.face||'img/i-8.png'}" alt="">`,'옷장',''],['friends',S.friends.length?pic(grown(S.friends[0]),S.friends[0].sp,S.friends[0].shiny):'<img src="img/i-0.png" alt="">','친구',S.eggs.length||''],['log','<img src="img/i-3.png" alt="">','기록','']].map(([k,i,n,b])=>`<button data-a="open" data-v="${k}" aria-pressed="${sheet===k}">${i}${n}${b?`<span class="badge">${b}</span>`:''}</button>`).join('');
@@ -153,9 +153,9 @@ log(){
   return head('기록')+`<div class="stats"><div><strong>${R.reduce((a,r)=>a+r.done.length,0)}</strong>해낸 미션</div><div><strong>${R.filter(full).length}</strong>모두 끝낸 날</div><div><strong>${Object.keys(S.weeks).length}</strong>모두 끝낸 주</div></div>
   <div class="top"><button data-a="cal" data-v="-1">이전</button><b>${y}년 ${m+1}월</b><button data-a="cal" data-v="1" ${cal>=0?'disabled':''}>다음</button></div><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
   <h3><label for="promise">한 달을 다 해내면 받을 약속</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?'이번 약속을 이뤘어요!':i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 약속을 받아요.`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">부모님과 함께 정해요. 한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="예: 가족 영화 내가 고르기" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
-  <h3>설정</h3><div class="sw"><button data-a="sound">소리 ${S.sound?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div>
-  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div>`:''}
-  <h3>보호자용</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 찾을 수 없으니 적어 두세요. 백업 파일이 있으면 새 아이디로 옮길 수 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
+  <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div>
+  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기 번호<br><small class="soft">${CLOUD.user.key?'잊었을 때 쓰는 번호예요':S.finder?'처음 받은 번호를 쓰세요. 잃어버렸으면 새로 만들 수 있어요':'비밀번호를 잊을 때를 대비해 만들어 두세요'}</small></div><button data-a="${CLOUD.user.key?'showKey':'keyForm'}">${CLOUD.user.key?'보기':'만들기'}</button></div>`:''}
+  <h3>보호자용</h3><p class="soft">${CLOUD.user?'찾기 번호는 부모님이 보관해 주세요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
 };
 
 /* ---------- 꾸미기 ---------- */
@@ -188,27 +188,50 @@ const nameForm=(t,b,a)=>`<h1>${t}</h1><label for="kname">내 이름</label><inpu
 function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim();if(!a){$('#err').textContent='이름을 적어 주세요.';$('#kname').focus();return false}S.kid=a;S.isle=b||a+'의 섬';return true}
 
 /* ---------- 아이디와 로그인 ---------- */
-const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 아이디를 만들 수 없어요. 부모님께 물어보세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
-let mode='signup';
+const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_KEY:'이 번호로 만든 아이디가 없어요. 숫자를 다시 확인해 주세요.',OLD_KEY:'예전 번호예요. 가장 나중에 받은 번호를 넣어 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
+let mode='signup',found=null,picT,picW='';
+const seen=()=>{try{return JSON.parse(localStorage.getItem('my-island-ids'))||[]}catch(e){return[]}},remember=()=>localStorage.setItem('my-island-ids',JSON.stringify([...new Set([CLOUD.user.id,...seen()])].slice(0,8)));
+function home(v){$('#home').hidden=!v;if(v){$('#hud').hidden=$('#dock').hidden=true;BGM.play('isle');paint()}}
+async function paint(){const e=$('#pic'),w=e.clientWidth,h=e.clientHeight,k=w+'x'+h;if(!W.poster||!w||k===picW)return;picW=k;const q=Math.min(2,Math.max(1,devicePixelRatio||1),2200/w),u=await W.poster(Math.round(w*q),Math.round(h*q));if(!u||k!==picW)return;const i=new Image;i.alt='';i.onload=()=>URL.revokeObjectURL(u);i.src=u;e.replaceChildren(i)}
+addEventListener('resize',()=>{clearTimeout(picT);picT=setTimeout(()=>{if(!$('#home').hidden)paint()},300)});
+const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='')=>`<div class="pw"><input type="password" id="upw" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
 function gate(m,msg=''){
-  mode=m||mode;const up=mode==='signup',id=$('#uid')?.value||'';sheet='';$('#sheet').hidden=true;after=()=>{if(!CLOUD.user)gate()};
-  ask(`<h1>${up?'아이디 만들기':'로그인'}</h1><div class="sw" style="margin:12px 0"><button data-a="gate" data-v="signup" aria-pressed="${up}">처음이에요</button><button data-a="gate" data-v="login" aria-pressed="${!up}">아이디가 있어요</button></div>
+  sheet='';$('#sheet').hidden=true;home(true);if(!m)return;mode=m;const up=mode==='signup',ids=seen(),id=$('#uid')?.value||(!up&&ids[0])||'';
+  authBox(`<div class="top"><h1>${up?'아이디 만들기':'로그인'}</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div>
   ${up&&S.isle?`<div class="note">이 태블릿에 있는 <b>${esc(S.isle)}</b>을 새 아이디로 옮겨요.</div>`:''}
-  <label for="uid">아이디</label><input type="text" id="uid" maxlength="10" value="${esc(id)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${up?'한글, 영어, 숫자 2~10글자':''}"><p></p>
-  <label for="upw">비밀번호</label><input type="password" id="upw" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'6글자 이상':''}"><p><button data-a="peek">비밀번호 보기</button></p>
-  ${up?'<p class="soft">진짜 이름 대신 별명을 써요. 다른 곳에서 쓰는 비밀번호는 쓰지 말고, 정한 것을 부모님과 함께 적어 두세요.</p>':''}
-  <p class="err" id="err" role="alert">${msg}</p><div class="row"><button class="main" id="enter" data-a="auth">${up?'아이디 만들기':'로그인'}</button></div>`,true,true);
+  <label for="uid">아이디</label><input type="text" id="uid" maxlength="10" value="${esc(id)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${up?'한글, 영어, 숫자 2~10글자':''}">
+  <label for="upw">비밀번호</label>${pwBox(up,up?'6글자 이상':'')}
+  ${up?'<p class="soft">진짜 이름 대신 별명을 써요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>':''}
+  <p class="err" id="err" role="alert">${msg}</p><button class="main" id="enter" data-a="auth">${up?'아이디 만들기':'로그인'}</button>
+  <div class="row">${up?'<button class="link" data-a="gate" data-v="login">이미 아이디가 있어요</button>':'<button class="link" data-a="findForm">아이디 · 비밀번호 찾기</button><button class="link" data-a="gate" data-v="signup">아이디 만들기</button>'}</div>`);
 }
-async function enterCloud(){
-  after=null;ask('<h2>내 섬을 불러오고 있어요</h2><p class="soft">잠깐만 기다려 주세요.</p>',false,true);
-  const r=await pull(true);if(r==='choose'||r==='login')return;
+const pretty=k=>k.replace(/(\d{4})(?=\d)/g,'$1 ');
+let keyNext=null;
+function showKey(next){keyNext=next;ask(`<h2>내 찾기 번호</h2><p>아이디나 비밀번호를 잊었을 때 쓰는 번호예요.</p><div class="key">${pretty(CLOUD.user.key)}</div><p>지금 <b>사진을 찍거나 종이에 적어서</b> 부모님께 맡겨 두세요.</p><p class="soft">번호를 아는 사람은 비밀번호를 바꿀 수 있어요. 다른 사람에게 보여 주지 마세요.</p><div class="row"><button class="main" data-a="keyOk">적어 두었어요</button></div>`,false,true)}
+const keyForm=()=>authBox(`<div class="top"><h2>찾기 번호 만들기</h2><button class="x" data-a="close" aria-label="닫기">✕</button></div><p>비밀번호를 잊어도 다시 들어올 수 있는 번호를 만들어요. 지금 쓰는 비밀번호를 한 번 넣어 주세요.</p><label for="upw">비밀번호</label>${pwBox(false)}<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="makeKey">번호 만들기</button>`);
+async function enterCloud(pw){
+  after=null;ask('<h2>내 섬을 불러오고 있어요</h2><p class="soft">잠깐만 기다려 주세요.</p>',false,true);remember();
+  const r=await pull(true);if(r==='login')return;if(r==='choose')return home(false);
   if(r==='error'&&first)return ask('<h2>섬을 불러오지 못했어요</h2><p>인터넷 연결을 확인해 주세요.</p><div class="row"><button class="main" data-a="retry">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>',false,true);
-  if(first)return welcome();close();hud();
+  const mark=()=>{S.finder=1;save(first)};
+  if(!S.finder&&CLOUD.user.key)mark();
+  if(pw&&!S.finder&&r!=='error')try{await CLOUD.makeFinder(pw);mark();return showKey(enterDone)}catch(e){console.warn(e.code||e)}
+  enterDone();
 }
-
+function enterDone(){
+  home(false);if(first)return welcome();hud();setTimeout(eggCheck,800);const k='my-island-nudge:'+CLOUD.user.uid;
+  if(S.finder||localStorage.getItem(k))return close();
+  localStorage.setItem(k,'1');ask('<h2>찾기 번호를 만들어 둘까요?</h2><p>비밀번호를 잊어도 다시 들어올 수 있는 번호예요. 나중에 기록 화면에서 만들 수도 있어요.</p><div class="row"><button class="main" data-a="keyForm">지금 만들기</button><button data-a="close">나중에</button></div>');
+}
+function findForm(){
+  gate();const ids=seen();authBox(`<div class="top"><h1>아이디 · 비밀번호 찾기</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div>
+  <label for="fkey">찾기 번호 12자리</label><input type="text" id="fkey" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="0000 0000 0000"><p class="soft">아이디를 만들 때 받은 번호예요. 부모님께 맡겨 둔 사진이나 종이를 찾아보세요.</p>
+  <p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="find">찾기</button>
+  ${ids.length?`<p style="margin-top:20px"><b>이 태블릿에서 쓴 아이디</b></p><div class="sw">${ids.map(i=>`<button data-a="useId" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div>`:''}`);
+}
 /* ---------- 알과 약속 ---------- */
 function eggCheck(){
-  if(first||D.open||decoOn)return;
+  if(first||D.open||decoOn||!$('#home').hidden)return;
   for(const k of[plus(today(),-1),today()]){if(k<S.start)continue;const w=weekInfo(k);if(!w.win||S.weeks[w.from])continue;
     S.weeks[w.from]=1;const have=new Set([...S.friends,...S.eggs].map(f=>f.sp)),un=SP.map((_,i)=>i).filter(i=>!have.has(i)),e={sp:un.length?un[Math.floor(Math.random()*un.length)]:Math.floor(Math.random()*12),shiny:!un.length,taps:0};
     S.eggs.push(e);save();sync();if(sheet)open(sheet);hud();tune([523,659,784,1047]);party();W.cheer();
@@ -233,9 +256,26 @@ function party(){if(calm)return;setTimeout(()=>{for(let i=0;i<16;i++){const b=do
 
 /* ---------- 단추 ---------- */
 
+const mine=()=>{S=load(skey())||fresh();first=!S.isle;lastR=0;W.setHero(S.look);BGM.set(S.music);sync()};
 const ACT={
 gate(v){gate(v)},
-peek(){const e=$('#upw');e.type=e.type==='password'?'text':'password'},
+peek(v,b){const e=$('#upw'),on=e.type==='password';e.type=on?'text':'password';b.textContent=on?'숨기기':'보기'},
+findForm(){findForm()},
+useId(v){gate('login');$('#uid').value=v;$('#upw').focus()},
+async busy(f){const b=$('#enter'),er=t=>{if($('#err'))$('#err').textContent=t};b.disabled=true;er('');try{await f()}catch(e){b.disabled=false;er(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');console.warn(e.code||e)}},
+find(){
+  const c=$('#fkey').value.replace(/\D/g,'');if(c.length!==12){$('#err').textContent='숫자 12개를 모두 넣어 주세요.';return $('#fkey').focus()}
+  ACT.busy(async()=>{found=await CLOUD.find(c);authBox(`<div class="top"><h1>찾았어요!</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="note">내 아이디<br><b style="font-size:26px">${esc(found.id)}</b></div><button data-a="useId" data-v="${esc(found.id)}">비밀번호를 알아요, 로그인할게요</button><label for="upw">새 비밀번호</label>${pwBox(true,'6글자 이상')}<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="reset">새 비밀번호로 시작하기</button>`)});
+},
+reset(){
+  const pw=$('#upw').value;if(pw.length<6){$('#err').textContent='비밀번호는 6글자 이상이에요.';return $('#upw').focus()}
+  ACT.busy(async()=>{await CLOUD.reset(found,pw);found=null;mine();toast('비밀번호를 바꿨어요.');enterCloud()});
+},
+keyForm(){keyForm()},
+showKey(){showKey(()=>close())},
+keyOk(){const f=keyNext;keyNext=null;f?.()},
+makeKey(){ACT.busy(async()=>{await CLOUD.makeFinder($('#upw').value);S.finder=1;save();if(sheet)open(sheet);showKey(()=>close())})},
+music(){S.music=!S.music;save();BGM.set(S.music);open('log')},
 async auth(){
   const id=CLOUD.tidy($('#uid').value),pw=$('#upw').value,er=t=>{if($('#err'))$('#err').textContent=t},b=$('#enter'),up=mode==='signup';
   if(!CLOUD.okId(id)){er('아이디는 한글, 영어, 숫자로 2~10글자예요.');return $('#uid').focus()}if(pw.length<6){er('비밀번호는 6글자 이상이에요.');return $('#upw').focus()}
@@ -243,8 +283,8 @@ async auth(){
   try{
     await(up?CLOUD.signup:CLOUD.login)(id,pw);
     if(up){save(true);if(!first){syncState({rev:'',dirty:true});localStorage.removeItem(KEY)}}
-    else{S=load(skey())||fresh();first=!S.isle;lastR=0;W.setHero(S.look);sync()}
-    navigator.storage?.persist?.().catch(()=>{});enterCloud();
+    else mine();
+    navigator.storage?.persist?.().catch(()=>{});enterCloud(pw);
   }catch(e){b.disabled=false;er(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');console.warn(e.code)}
 },
 retry(){enterCloud()},
@@ -312,7 +352,7 @@ delYes(){S.goals=S.goals.filter(g=>g.id!==ed.id);save();close();open('mission')}
 start(){if(!readNames())return;S.start=today();first=false;save();close();sync();open('closet');navigator.storage?.persist?.().catch(()=>{});toast('먼저 나를 꾸며 볼까요?')},
 export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`내섬-백업-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
 import(){$('#file').value='';$('#file').click()},
-restore(){go(false);S=pick;first=false;freeze();save();lastR=0;W.setHero(S.look);sync();open('');close();hud()},
+restore(){go(false);pick.finder=S.finder;S=pick;BGM.set(S.music);first=false;freeze();save();lastR=0;W.setHero(S.look);sync();open('');close();hud()},
 close
 };
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{pick=clean(JSON.parse(await f.text()));if(!pick.kid)throw 0;ask(`<h2>${esc(pick.kid)}의 백업을 불러올까요?</h2><p>이 태블릿의 지금 섬은 백업 내용으로 바뀌어요.</p><div class="row"><button class="main" data-a="restore">불러오기</button><button data-a="close">취소</button></div>`)}catch(x){ask('<h2>불러올 수 없는 파일이에요</h2><p>이 앱에서 저장한 백업 파일을 골라 주세요.</p><div class="row"><button class="main" data-a="close">확인</button></div>')}});
@@ -327,5 +367,5 @@ first=!S.isle;let ok3=HAS3D;try{W.init($('#c'))}catch(e){console.error(e);ok3=fa
 if(!ok3){$('#no3d').hidden=false;for(const k in W)if(typeof W[k]==='function')W[k]=()=>null}
 W.setHero(S.look);if(!first){freeze();save(true)}sel=today();sync();
 const welcome=()=>{ask(nameForm('내 섬에 온 걸 환영해요!','섬으로 출발','start'),true,true);after=()=>{if(first)welcome()}};
-if(CLOUD.on&&!CLOUD.user)gate();else if(CLOUD.user)enterCloud();else if(first)welcome();else{hud();setTimeout(eggCheck,800)}
+BGM.on=S.music;BGM.play('isle');if(CLOUD.on&&!CLOUD.user)gate();else if(CLOUD.user)enterCloud();else if(first)welcome();else{hud();setTimeout(eggCheck,800)}
 }

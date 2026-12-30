@@ -22,6 +22,36 @@ async function enter(kind,id,password){
 }
 CLOUD.signup=(id,pw)=>enter('signUp',id,pw);
 CLOUD.login=(id,pw)=>enter('signInWithPassword',id,pw);
+/* 찾기 번호: 이메일 대신 쓰는 12자리 숫자. 번호로만 열리는 계정을 하나 더 만들고, 그 안에 번호로 잠근 아이디와 비밀번호를 넣어 둡니다.
+   번호 자체는 서버에 보내지 않으므로 번호를 모르면 관리자도 열 수 없습니다. */
+const AUTH=k=>`https://identitytoolkit.googleapis.com/v1/accounts:${k}?key=${K}`,hex=a=>[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+const b64=a=>btoa(String.fromCharCode(...a)),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(code){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('my-island-finder'),iterations:200000},base,512));
+  return{email:'k-'+hex(b.slice(0,16))+'@my-island.invalid',password:hex(b.slice(16,32)),lock:await crypto.subtle.importKey('raw',b.slice(32),'AES-GCM',false,['encrypt','decrypt'])};
+}
+const box=uid=>`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents/islands/${uid}`;
+async function stash(u,uid,t,o){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},u.lock,new TextEncoder().encode(JSON.stringify(o))));
+  await call(box(uid),{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({fields:{id:{stringValue:'finder'},data:{stringValue:b64(iv)+'.'+b64(d)}}})});
+}
+CLOUD.makeFinder=async pw=>{
+  const id=CLOUD.user.id;await post(AUTH('signInWithPassword'),{email:mail(id),password:pw,returnSecureToken:true});
+  let code='';while(code.length<12){const n=crypto.getRandomValues(new Uint8Array(1))[0];if(n<250)code+=n%10}
+  const u=await unlock(code),r=await post(AUTH('signUp'),{email:u.email,password:u.password,returnSecureToken:true});
+  await stash(u,r.localId,r.idToken,{id,pws:[pw]});CLOUD.user.key=code;keep();
+};
+CLOUD.find=async code=>{
+  const u=await unlock(code);let r;try{r=await post(AUTH('signInWithPassword'),{email:u.email,password:u.password,returnSecureToken:true})}catch(e){throw /CREDENTIALS|NOT_FOUND|INVALID_PASSWORD/.test(e.code)?fail('NO_KEY'):e}
+  const d=await call(box(r.localId),{headers:{Authorization:'Bearer '+r.idToken}}),[iv,x]=d.fields.data.stringValue.split('.').map(un64);
+  return{code,u,uid:r.localId,t:r.idToken,...JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},u.lock,x)))};
+};
+/* 새 비밀번호를 먼저 적어 두고 바꿉니다. 중간에 끊겨도 번호로 다시 찾을 수 있습니다 */
+CLOUD.reset=async(f,pw)=>{
+  let m,old;for(old of f.pws){try{m=await post(AUTH('signInWithPassword'),{email:mail(f.id),password:old,returnSecureToken:true});break}catch(e){if(!/CREDENTIALS|INVALID_PASSWORD/.test(e.code))throw e}}
+  if(!m)throw fail('OLD_KEY');await stash(f.u,f.uid,f.t,{id:f.id,pws:[pw,old]});
+  await post(AUTH('update'),{idToken:m.idToken,password:pw,returnSecureToken:true});await enter('signInWithPassword',f.id,pw);CLOUD.user.key=f.code;keep();
+};
 CLOUD.forget=()=>{CLOUD.user=null;token='';localStorage.removeItem(SES)};
 async function auth(){
   if(token&&Date.now()<until)return token;
