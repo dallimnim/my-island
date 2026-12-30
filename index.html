@@ -75,21 +75,19 @@ dialog::backdrop{background:#2c3a3a80}dialog.form{text-align:left}dialog .big{wi
 #toast{position:fixed;left:50%;top:calc(120px + var(--sat));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:11px 22px;z-index:9;width:max-content;max-width:90vw;pointer-events:none}#toast:empty{display:none}
 .bit{position:fixed;z-index:99;pointer-events:none;font-size:30px}
 #no3d{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px}#no3d[hidden]{display:none}
-#home{position:fixed;inset:0;z-index:5;overflow:hidden;color:#fff6e0;background:radial-gradient(120% 60% at 50% 108%,#f2a65a 0,#c9785a 26%,#5f5a72 55%,transparent 80%),linear-gradient(#0d2b3a,#17465a 45%,#3b5f70)}#home[hidden],#boss[hidden]{display:none}
-#home:before{content:"";position:absolute;inset:0 0 40%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Ccircle cx='551' cy='275' r='0.7' fill='%23ffe6ae'/%3E%3Ccircle cx='429' cy='25' r='1.8' fill='%23ffe6ae'/%3E%3Ccircle cx='541' cy='189' r='1.8' fill='%23cfe6ff'/%3E%3Ccircle cx='77' cy='364' r='1.1' fill='%23ffe6ae'/%3E%3Ccircle cx='217' cy='358' r='0.6' fill='%23cfe6ff'/%3E%3Ccircle cx='360' cy='78' r='1.2' fill='%23cfe6ff'/%3E%3Ccircle cx='25' cy='392' r='0.6' fill='%23ffe6ae'/%3E%3Ccircle cx='456' cy='319' r='1.0' fill='%23ffe6ae'/%3E%3Ccircle cx='110' cy='43' r='0.7' fill='%23fff'/%3E%3Ccircle cx='102' cy='226' r='1.8' fill='%23cfe6ff'/%3E%3Ccircle cx='420' cy='58' r='0.7' fill='%23cfe6ff'/%3E%3Ccircle cx='606' cy='298' r='1.3' fill='%23ffe6ae'/%3E%3Ccircle cx='99' cy='98' r='1.7' fill='%23cfe6ff'/%3E%3Ccircle cx='578' cy='248' r='1.7' fill='%23cfe6ff'/%3E%3Ccircle cx='122' cy='277' r='1.0' fill='%23cfe6ff'/%3E%3Ccircle cx='18' cy='199' r='0.8' fill='%23cfe6ff'/%3E%3Ccircle cx='102' cy='339' r='1.0' fill='%23fff'/%3E%3Ccircle cx='516' cy='239' r='1.4' fill='%23fff'/%3E%3Ccircle cx='591' cy='66' r='0.7' fill='%23cfe6ff'/%3E%3Ccircle cx='76' cy='363' r='1.2' fill='%23ffe6ae'/%3E%3Ccircle cx='248' cy='86' r='1.0' fill='%23fff'/%3E%3Ccircle cx='568' cy='246' r='0.9' fill='%23ffe6ae'/%3E%3Ccircle cx='175' cy='157' r='1.4' fill='%23ffe6ae'/%3E%3Ccircle cx='135' cy='92' r='1.7' fill='%23ffe6ae'/%3E%3Ccircle cx='631' cy='404' r='1.2' fill='%23fff'/%3E%3Ccircle cx='281' cy='227' r='0.6' fill='%23fff'/%3E%3Ccircle cx='363' cy='40' r='1.6' fill='%23ffe6ae'/%3E%3Ccircle cx='326' cy='160' r='1.4' fill='%23cfe6ff'/%3E%3Ccircle cx='157' cy='19' r='1.0' fill='%23fff'/%3E%3Ccircle cx='95' cy='262' r='0.8' fill='%23cfe6ff'/%3E%3Ccircle cx='396' cy='296' r='1.6' fill='%23ffe6ae'/%3E%3Ccircle cx='586' cy='75' r='1.4' fill='%23ffe6ae'/%3E%3Ccircle cx='185' cy='371' r='1.2' fill='%23cfe6ff'/%3E%3Ccircle cx='279' cy='124' r='1.7' fill='%23fff'/%3E%3C/svg%3E");-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
-.moon{position:absolute;right:9%;top:calc(7% + var(--sat));width:clamp(54px,8vw,96px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe8,#ffe9ac 70%);box-shadow:0 0 50px 14px #ffe9ac40}
+#home{position:fixed;inset:0;z-index:5;overflow:hidden;color:#33525a;background:linear-gradient(#c4eafa,#e6f6f6 58%,#fff5dc)}#home[hidden],#boss[hidden]{display:none}
 #pic{position:absolute;left:11%;right:11%;top:calc(clamp(120px,21vh,190px) + var(--sat));bottom:0}#pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #home header{position:absolute;left:0;right:0;top:calc(clamp(16px,3.6vh,40px) + var(--sat));text-align:center;padding:0 16px;pointer-events:none}
-#home h1{font:400 clamp(46px,8.6vw,100px)/1.05 "Bagel Fat One","Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.01em;color:#ffdf8e;text-shadow:0 .055em 0 #b0573c,0 .11em .16em #071c2699}
-#home header p{font-size:clamp(17px,2vw,21px);margin:12px 0 0;text-shadow:0 1px 8px #0b2430}
-.doors button{position:absolute;bottom:calc(5vh + var(--sab));width:clamp(148px,17.5vw,206px);aspect-ratio:.72;padding:0 10px 20px;border:7px solid #ffe7b5;border-radius:999px 999px 20px 20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;color:#fff;line-height:1.25;font-size:15px;font-weight:600;box-shadow:0 9px 0 #7b4330,0 18px 34px #0a1f2a80;transition:transform .18s}
+#home h1{font:400 clamp(46px,8.6vw,100px)/1.05 "Bagel Fat One","Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.01em;color:var(--teal)}
+#home header p{font-size:clamp(17px,2vw,21px);margin:12px 0 0}
+.doors button{position:absolute;bottom:calc(5vh + var(--sab));width:clamp(148px,17.5vw,206px);aspect-ratio:.76;padding:0 10px 22px;border:0;border-radius:115px 115px 28px 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;color:#fff;line-height:1.25;font-size:16px;font-weight:600;box-shadow:0 10px 26px #2f5a6433;transition:transform .18s}
 .doors button:hover{transform:translateY(-5px)}.doors button:active{transform:translateY(4px)}
 .doors b{font-size:clamp(20px,2.3vw,25px);font-weight:800;letter-spacing:-.03em}
-.doors i{flex:none;display:grid;place-items:center;overflow:hidden;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff3c4,#ffc65c);border:5px solid #ffe7b5;margin-bottom:10px;box-shadow:0 0 26px #ffcf6e80}.doors i img{width:84%}
-.doors .kid{left:3%;background:repeating-linear-gradient(90deg,#c4553c 0 31px,#b64c35 31px 34px)}.doors .grown{right:3%;background:repeating-linear-gradient(90deg,#1d7a70 0 31px,#186b62 31px 34px)}
+.doors i{flex:none;display:grid;place-items:center;width:62%;aspect-ratio:1;border-radius:50%;background:#fff;margin-bottom:12px}.doors i img{width:84%}
+.doors .kid{left:3%;background:#c9503a}.doors .grown{right:3%;background:var(--teal)}
 @media(max-aspect-ratio:1/1){#pic{left:0;right:0;bottom:27%}.doors button{bottom:calc(4vh + var(--sab));width:clamp(140px,38vw,230px);aspect-ratio:.86}.doors i{width:50%}.doors .kid{left:calc(50% - 14px);transform:translateX(-100%)}.doors .grown{left:calc(50% + 14px);right:auto}.doors .kid:hover{transform:translate(-100%,-5px)}.doors .kid:active{transform:translate(-100%,4px)}}
 @media(max-height:520px){#pic{top:70px}.doors button{aspect-ratio:.95}.doors i{width:44%;margin-bottom:4px}#home header p{display:none}#home h1{font-size:46px}}
-@media(max-width:520px){.moon{top:calc(118px + var(--sat));right:7%}.doors button{border-width:5px;padding:0 4px 16px;font-size:14px}.doors b{font-size:18px;white-space:nowrap}.doors i{border-width:4px;margin-bottom:6px}}
+@media(max-width:520px){.doors button{padding:0 4px 16px;font-size:14px}.doors b{font-size:18px;white-space:nowrap}.doors i{margin-bottom:6px}}
 dialog button.link{border:0;background:none;padding:6px 2px;min-height:44px;font-size:16px;font-weight:600;color:#6b5a49;text-decoration:underline;text-underline-offset:4px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1e8d6;border-radius:99px;padding:5px;margin-bottom:8px}.tabs button{border:0;background:none}.tabs button[aria-pressed=true]{background:#fff;box-shadow:0 2px 6px #3b2a1a26}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:2px solid var(--teal);border-radius:99px;padding:7px 18px;font-weight:700;color:var(--teal);background:#fff;text-decoration:none}.btn:focus-visible{outline:4px solid #46b8a4;outline-offset:2px}
@@ -113,20 +111,20 @@ dialog.auth{padding:28px}dialog.auth input{min-height:54px;font-size:18px}dialog
 <section id="sheet" hidden></section><section id="deco" hidden></section>
 <nav id="dock" aria-label="메뉴" hidden></nav>
 <main id="home" hidden>
-<div class="moon"></div><div id="pic"></div>
-<header><h1>마이 코지월드</h1><p>오늘 할 일을 해내면, 불 켜진 내 섬이 조금씩 자라요</p></header>
+<div id="pic"></div>
+<header><h1>마이 코지월드</h1><p>오늘 할 일을 해내면, 내 섬이 조금씩 자라요</p></header>
 <div class="doors"><button class="kid" data-a="door" data-v="kid"><i><img src="img/i-8.png" alt=""></i><b>아이</b>내 섬으로 가기</button><button class="grown" data-a="door" data-v="boss"><i><img src="img/i-3.png" alt=""></i><b>부모님 · 선생님</b>관리자 페이지</button></div>
 </main>
 <main id="boss" hidden></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
-<script src="art.js?v=1230d"></script>
-<script src="world.js?v=1230d"></script>
-<script src="items.js?v=1230d"></script>
-<script src="config.js?v=1230d"></script>
-<script src="cloud.js?v=1230d"></script>
-<script src="music.js?v=1230d"></script>
-<script src="game.js?v=1230d"></script>
+<script src="art.js?v=1230e"></script>
+<script src="world.js?v=1230e"></script>
+<script src="items.js?v=1230e"></script>
+<script src="config.js?v=1230e"></script>
+<script src="cloud.js?v=1230e"></script>
+<script src="music.js?v=1230e"></script>
+<script src="game.js?v=1230e"></script>
 </body>
 </html>
