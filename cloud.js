@@ -16,43 +16,47 @@ CLOUD.okId=id=>/^[a-z0-9가-힣]{2,10}$/.test(id);
 const keep=()=>localStorage.setItem(SES,JSON.stringify(CLOUD.user));
 if(CLOUD.on)try{const u=JSON.parse(localStorage.getItem(SES)||'null');if(u&&u.uid&&u.rt)CLOUD.user=u}catch(e){}
 
-async function enter(kind,id,password){
-  const r=await post(`https://identitytoolkit.googleapis.com/v1/accounts:${kind}?key=${K}`,{email:mail(id),password,returnSecureToken:true});
-  token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;CLOUD.user={uid:r.localId,id,rt:r.refreshToken};keep();
-}
-CLOUD.signup=(id,pw)=>enter('signUp',id,pw);
-CLOUD.login=(id,pw)=>enter('signInWithPassword',id,pw);
-/* 찾기 번호: 이메일 대신 쓰는 12자리 숫자. 번호로만 열리는 계정을 하나 더 만들고, 그 안에 번호로 잠근 아이디와 비밀번호를 넣어 둡니다.
-   번호 자체는 서버에 보내지 않으므로 번호를 모르면 관리자도 열 수 없습니다. */
 const AUTH=k=>`https://identitytoolkit.googleapis.com/v1/accounts:${k}?key=${K}`,hex=a=>[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
-const b64=a=>btoa(String.fromCharCode(...a)),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function unlock(code){
-  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('my-island-finder'),iterations:200000},base,512));
-  return{email:'k-'+hex(b.slice(0,16))+'@my-island.invalid',password:hex(b.slice(16,32)),lock:await crypto.subtle.importKey('raw',b.slice(32),'AES-GCM',false,['encrypt','decrypt'])};
-}
-const box=uid=>`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents/islands/${uid}`;
-async function stash(u,uid,t,o){
-  const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},u.lock,new TextEncoder().encode(JSON.stringify(o))));
-  await call(box(uid),{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({fields:{id:{stringValue:'finder'},data:{stringValue:b64(iv)+'.'+b64(d)}}})});
-}
-CLOUD.makeFinder=async pw=>{
-  const id=CLOUD.user.id;await post(AUTH('signInWithPassword'),{email:mail(id),password:pw,returnSecureToken:true});
-  let code='';while(code.length<12){const n=crypto.getRandomValues(new Uint8Array(1))[0];if(n<250)code+=n%10}
-  const u=await unlock(code),r=await post(AUTH('signUp'),{email:u.email,password:u.password,returnSecureToken:true});
-  await stash(u,r.localId,r.idToken,{id,pws:[pw]});CLOUD.user.key=code;keep();
+const utf=s=>new TextEncoder().encode(s);
+const stretch=async(s,salt,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf(salt),iterations:200000},await crypto.subtle.importKey('raw',utf(s),'PBKDF2',false,['deriveBits']),n));
+const sign=(kind,email,password)=>post(AUTH(kind),{email,password,returnSecureToken:true}),wrong=e=>/CREDENTIALS|NOT_FOUND|INVALID_PASSWORD/.test(e.code);
+function use(id,r){token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;const mail=CLOUD.user?.uid===r.localId?CLOUD.user.mail:undefined;CLOUD.user={uid:r.localId,id,rt:r.refreshToken,mail};keep()}
+/* 아이가 쓴 비밀번호 대신, 거기서 만든 긴 글자를 보냅니다. 관리자가 저장된 내용을 봐도 원래 비밀번호는 보이지 않습니다 */
+const hard=async(id,pw)=>'v2-'+hex(await stretch(pw,'my-island-pw:'+id,256));
+/* 예전에 만든 아이디는 비밀번호를 그대로 보냈으므로 두 가지를 차례로 해 봅니다 */
+async function me(id,pw){const h=await hard(id,pw);try{return{h,r:await sign('signInWithPassword',mail(id),h)}}catch(e){if(!wrong(e))throw e}return{h,old:true,r:await sign('signInWithPassword',mail(id),pw)}}
+CLOUD.signup=async(id,pw)=>use(id,await sign('signUp',mail(id),await hard(id,pw)));
+CLOUD.login=async(id,pw)=>use(id,(await me(id,pw)).r);
+/* 이메일로 찾기: links/{uid}에 이메일과 아이디를 적어 둡니다. 그 이메일의 메일을 열어 본 사람만 읽을 수 있습니다(firestore.rules).
+   메일 주소로 된 계정은 메일 확인에만 쓰고, 형제가 부모님 이메일 하나를 같이 쓸 수 있습니다. */
+const DOCS=`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents`,bear=t=>({Authorization:'Bearer '+t,'Content-Type':'application/json'});
+const link=(r,id,email,pws)=>call(`${DOCS}/links/${r.localId}`,{method:'PATCH',headers:bear(r.idToken),body:JSON.stringify({fields:{id:{stringValue:id},email:{stringValue:email},pws:{arrayValue:{values:pws.map(p=>({stringValue:p}))}}}})});
+const turn=async(id,r,h)=>{await post(AUTH('update'),{idToken:r.idToken,password:h,returnSecureToken:true});const n=await sign('signInWithPassword',mail(id),h);use(id,n);return n};
+CLOUD.okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(m)&&m.length<=100;
+CLOUD.setMail=async(pw,email)=>{
+  const id=CLOUD.user.id,m=await me(id,pw),r=m.old?await turn(id,m.r,m.h):m.r;use(id,r);
+  await link(r,id,email,[m.h]);CLOUD.user.mail=email;keep();
 };
-CLOUD.find=async code=>{
-  const u=await unlock(code);let r;try{r=await post(AUTH('signInWithPassword'),{email:u.email,password:u.password,returnSecureToken:true})}catch(e){throw /CREDENTIALS|NOT_FOUND|INVALID_PASSWORD/.test(e.code)?fail('NO_KEY'):e}
-  const d=await call(box(r.localId),{headers:{Authorization:'Bearer '+r.idToken}}),[iv,x]=d.fields.data.stringValue.split('.').map(un64);
-  return{code,u,uid:r.localId,t:r.idToken,...JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},u.lock,x)))};
+/* 새 비밀번호를 먼저 적어 두고 바꿉니다. 중간에 끊겨도 메일로 다시 찾을 수 있습니다 */
+CLOUD.changePw=async(now,pw)=>{
+  const id=CLOUD.user.id,m=await me(id,now),h=await hard(id,pw);let d;
+  try{d=await call(`${DOCS}/links/${m.r.localId}`,{headers:bear(m.r.idToken)})}catch(e){if(e.http!==404)throw e}
+  if(d)await link(m.r,id,d.fields.email.stringValue,[h,m.old?now:m.h]);await turn(id,m.r,h);
 };
-/* 새 비밀번호를 먼저 적어 두고 바꿉니다. 중간에 끊겨도 번호로 다시 찾을 수 있습니다 */
-CLOUD.reset=async(f,pw)=>{
-  let m,old;for(old of f.pws){try{m=await post(AUTH('signInWithPassword'),{email:mail(f.id),password:old,returnSecureToken:true});break}catch(e){if(!/CREDENTIALS|INVALID_PASSWORD/.test(e.code))throw e}}
-  if(!m)throw fail('OLD_KEY');await stash(f.u,f.uid,f.t,{id:f.id,pws:[pw,old]});
-  await post(AUTH('update'),{idToken:m.idToken,password:pw,returnSecureToken:true});await enter('signInWithPassword',f.id,pw);CLOUD.user.key=f.code;keep();
+CLOUD.askMail=async email=>{
+  try{await sign('signUp',email,hex(crypto.getRandomValues(new Uint8Array(20))))}catch(e){if(!/EMAIL_EXISTS|ADMIN_ONLY/.test(e.code))throw e}
+  await call(AUTH('sendOobCode'),{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Locale':'ko'},body:JSON.stringify({requestType:'PASSWORD_RESET',email})});
 };
-CLOUD.forget=()=>{CLOUD.user=null;token='';localStorage.removeItem(SES)};
+CLOUD.openMail=async(email,pw)=>{
+  let r;try{r=await sign('signInWithPassword',email,pw)}catch(e){throw wrong(e)?fail('MAIL_PW'):e}
+  let q;try{q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(r.idToken),body:JSON.stringify({structuredQuery:{from:[{collectionId:'links'}],where:{fieldFilter:{field:{fieldPath:'email'},op:'EQUAL',value:{stringValue:email}}}}})})}catch(e){throw e.http===403?fail('MAIL_PW'):e}
+  const list=q.filter(x=>x.document).map(({document:{fields:f}})=>({id:f.id.stringValue,pws:f.pws.arrayValue.values.map(v=>v.stringValue)}));
+  if(!list.length)throw fail('NO_MAIL');return{email,pw,list};
+};
+CLOUD.reset=async(f,x)=>{
+  let m,old;for(old of x.pws){try{m=await sign('signInWithPassword',mail(x.id),old);break}catch(e){if(!wrong(e))throw e}}
+  if(!m)throw fail('OLD_KEY');const h=await hard(x.id,f.pw);await link(m,x.id,f.email,[h,old]);await turn(x.id,m,h);CLOUD.user.mail=f.email;keep();
+};CLOUD.forget=()=>{CLOUD.user=null;token='';localStorage.removeItem(SES)};
 async function auth(){
   if(token&&Date.now()<until)return token;
   refreshing??=(async()=>{try{

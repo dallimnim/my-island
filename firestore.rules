@@ -9,5 +9,15 @@ service cloud.firestore {
         && request.resource.data.id is string && request.resource.data.id.size() <= 20
         && request.resource.data.data is string && request.resource.data.data.size() < 900000;
     }
+    // 찾기용 이메일: 본인, 그리고 그 이메일의 메일을 직접 확인한 사람만 읽을 수 있습니다.
+    match /links/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email));
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id', 'email', 'pws'])
+        && request.resource.data.id is string && request.resource.data.id.size() <= 20
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        && request.resource.data.pws is list && request.resource.data.pws.size() <= 2;
+    }
   }
 }

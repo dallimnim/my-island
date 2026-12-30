@@ -154,8 +154,8 @@ log(){
   <div class="top"><button data-a="cal" data-v="-1">이전</button><b>${y}년 ${m+1}월</b><button data-a="cal" data-v="1" ${cal>=0?'disabled':''}>다음</button></div><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
   <h3><label for="promise">한 달을 다 해내면 받을 약속</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?'이번 약속을 이뤘어요!':i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 약속을 받아요.`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">부모님과 함께 정해요. 한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="예: 가족 영화 내가 고르기" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
   <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div>
-  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기 번호<br><small class="soft">${CLOUD.user.key?'잊었을 때 쓰는 번호예요':S.finder?'처음 받은 번호를 쓰세요. 잃어버렸으면 새로 만들 수 있어요':'비밀번호를 잊을 때를 대비해 만들어 두세요'}</small></div><button data-a="${CLOUD.user.key?'showKey':'keyForm'}">${CLOUD.user.key?'보기':'만들기'}</button></div>`:''}
-  <h3>보호자용</h3><p class="soft">${CLOUD.user?'찾기 번호는 부모님이 보관해 주세요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
+  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||(S.finder===3?'등록했어요':'비밀번호를 잊을 때를 대비해 등록해 두세요')}</small></div><button data-a="mailForm">${S.finder===3?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>`:''}
+  <h3>보호자용</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
 };
 
 /* ---------- 꾸미기 ---------- */
@@ -188,47 +188,51 @@ const nameForm=(t,b,a)=>`<h1>${t}</h1><label for="kname">내 이름</label><inpu
 function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim();if(!a){$('#err').textContent='이름을 적어 주세요.';$('#kname').focus();return false}S.kid=a;S.isle=b||a+'의 섬';return true}
 
 /* ---------- 아이디와 로그인 ---------- */
-const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_KEY:'이 번호로 만든 아이디가 없어요. 숫자를 다시 확인해 주세요.',OLD_KEY:'예전 번호예요. 가장 나중에 받은 번호를 넣어 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
+const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_MAIL:'이 이메일로 등록한 아이디가 없어요. 다른 이메일로 등록했는지 확인해 주세요.',MAIL_PW:'메일의 링크에서 정한 비밀번호와 달라요. 다시 확인해 주세요.',INVALID_EMAIL:'이메일 주소를 다시 확인해 주세요.',RESET_PASSWORD_EXCEED_LIMIT:'메일을 너무 많이 보냈어요. 조금 뒤에 다시 해 주세요.',QUOTA_EXCEEDED:'오늘 보낼 수 있는 메일을 다 썼어요. 내일 다시 해 주세요.',OLD_KEY:'이 아이디의 비밀번호를 바꿀 수 없어요. 어른에게 알려 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
 let mode='signup',found=null,picT,picW='';
 const seen=()=>{try{return JSON.parse(localStorage.getItem('my-island-ids'))||[]}catch(e){return[]}},remember=()=>localStorage.setItem('my-island-ids',JSON.stringify([...new Set([CLOUD.user.id,...seen()])].slice(0,8)));
 function home(v){$('#home').hidden=!v;if(v){$('#hud').hidden=$('#dock').hidden=true;BGM.play('isle');paint()}}
 async function paint(){const e=$('#pic'),w=e.clientWidth,h=e.clientHeight,k=w+'x'+h;if(!W.poster||!w||k===picW)return;picW=k;const q=Math.min(2,Math.max(1,devicePixelRatio||1),2200/w),u=await W.poster(Math.round(w*q),Math.round(h*q));if(!u||k!==picW)return;const i=new Image;i.alt='';i.onload=()=>URL.revokeObjectURL(u);i.src=u;e.replaceChildren(i)}
 addEventListener('resize',()=>{clearTimeout(picT);picT=setTimeout(()=>{if(!$('#home').hidden)paint()},300)});
-const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='')=>`<div class="pw"><input type="password" id="upw" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
+const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='',id='upw')=>`<div class="pw"><input type="password" id="${id}" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
+/* 새 비밀번호는 두 번 받아서 같은지 봅니다 */
+const pwTwice=t=>`<label for="upw">${t}</label>${pwBox(true,'6글자 이상')}<label for="upw2">${t} 한 번 더</label>${pwBox(true,'똑같이 한 번 더 써 주세요','upw2')}`;
+const oops=(q,t)=>{$('#err').textContent=t;$(q).focus();return false};
+const pwOk=()=>$('#upw').value.length<6?oops('#upw','비밀번호는 6글자 이상이에요.'):$('#upw2')&&$('#upw').value!==$('#upw2').value?oops('#upw2','비밀번호 두 개가 서로 달라요. 다시 써 주세요.'):true;
+const email=()=>$('#umail').value.trim().toLowerCase(),mailOk=()=>CLOUD.okMail(email())||oops('#umail','이메일 주소를 다시 확인해 주세요.');
+const mailBox=(t,v='')=>`<label for="umail">이메일</label><input type="text" id="umail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" value="${esc(v)}" placeholder="name@example.com"><p class="soft">${t}</p>`;
+const MAILTIP='부모님 이메일을 추천해요. 아이디나 비밀번호를 잊었을 때만 써요. 형제끼리 같은 이메일을 써도 돼요.';
 function gate(m,msg=''){
   sheet='';$('#sheet').hidden=true;home(true);if(!m)return;mode=m;const up=mode==='signup',ids=seen(),id=$('#uid')?.value||(!up&&ids[0])||'';
   authBox(`<div class="top"><h1>${up?'아이디 만들기':'로그인'}</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div>
   ${up&&S.isle?`<div class="note">이 태블릿에 있는 <b>${esc(S.isle)}</b>을 새 아이디로 옮겨요.</div>`:''}
   <label for="uid">아이디</label><input type="text" id="uid" maxlength="10" value="${esc(id)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${up?'한글, 영어, 숫자 2~10글자':''}">
-  <label for="upw">비밀번호</label>${pwBox(up,up?'6글자 이상':'')}
-  ${up?'<p class="soft">진짜 이름 대신 별명을 써요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>':''}
-  <p class="err" id="err" role="alert">${msg}</p><button class="main" id="enter" data-a="auth">${up?'아이디 만들기':'로그인'}</button>
+  ${up?pwTwice('비밀번호')+'<p class="soft">아이디는 진짜 이름 대신 별명을 써요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>'+mailBox(MAILTIP):'<label for="upw">비밀번호</label>'+pwBox(false)}
+<p class="err" id="err" role="alert">${msg}</p><button class="main" id="enter" data-a="auth">${up?'아이디 만들기':'로그인'}</button>
   <div class="row">${up?'<button class="link" data-a="gate" data-v="login">이미 아이디가 있어요</button>':'<button class="link" data-a="findForm">아이디 · 비밀번호 찾기</button><button class="link" data-a="gate" data-v="signup">아이디 만들기</button>'}</div>`);
 }
-const pretty=k=>k.replace(/(\d{4})(?=\d)/g,'$1 ');
-let keyNext=null;
-function showKey(next){keyNext=next;ask(`<h2>내 찾기 번호</h2><p>아이디나 비밀번호를 잊었을 때 쓰는 번호예요.</p><div class="key">${pretty(CLOUD.user.key)}</div><p>지금 <b>사진을 찍거나 종이에 적어서</b> 부모님께 맡겨 두세요.</p><p class="soft">번호를 아는 사람은 비밀번호를 바꿀 수 있어요. 다른 사람에게 보여 주지 마세요.</p><div class="row"><button class="main" data-a="keyOk">적어 두었어요</button></div>`,false,true)}
-const keyForm=()=>authBox(`<div class="top"><h2>찾기 번호 만들기</h2><button class="x" data-a="close" aria-label="닫기">✕</button></div><p>비밀번호를 잊어도 다시 들어올 수 있는 번호를 만들어요. 지금 쓰는 비밀번호를 한 번 넣어 주세요.</p><label for="upw">비밀번호</label>${pwBox(false)}<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="makeKey">번호 만들기</button>`);
-async function enterCloud(pw){
+const top2=(h,t)=>`<div class="top"><${h}>${t}</${h}><button class="x" data-a="close" aria-label="닫기">✕</button></div>`,foot=(a,t)=>`<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="${a}">${t}</button>`;
+const mailForm=()=>authBox(top2('h2','찾기용 이메일')+mailBox(MAILTIP,CLOUD.user.mail)+`<label for="upw">지금 쓰는 비밀번호</label>${pwBox(false)}`+foot('setMail','등록하기'));
+const pwForm=()=>authBox(top2('h2','비밀번호 바꾸기')+`<label for="unow">지금 쓰는 비밀번호</label>${pwBox(false,'','unow')}${pwTwice('새 비밀번호')}`+foot('setPw','바꾸기'));
+async function enterCloud(pw,to){
   after=null;ask('<h2>내 섬을 불러오고 있어요</h2><p class="soft">잠깐만 기다려 주세요.</p>',false,true);remember();
   const r=await pull(true);if(r==='login')return;if(r==='choose')return home(false);
   if(r==='error'&&first)return ask('<h2>섬을 불러오지 못했어요</h2><p>인터넷 연결을 확인해 주세요.</p><div class="row"><button class="main" data-a="retry">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>',false,true);
-  const mark=()=>{S.finder=1;save(first)};
-  if(!S.finder&&CLOUD.user.key)mark();
-  if(pw&&!S.finder&&r!=='error')try{await CLOUD.makeFinder(pw);mark();return showKey(enterDone)}catch(e){console.warn(e.code||e)}
+  let bad=false;if(to&&r!=='error')try{await CLOUD.setMail(pw,to)}catch(e){bad=true;console.warn(e.code||e)}
+  if(CLOUD.user.mail&&S.finder!==3){S.finder=3;save(first)} /* 3: 이메일 등록함 */
+  if(bad)toast('이메일은 아직 등록하지 못했어요. 기록 화면에서 다시 해 주세요.');
   enterDone();
 }
 function enterDone(){
-  home(false);if(first)return welcome();hud();setTimeout(eggCheck,800);const k='my-island-nudge:'+CLOUD.user.uid;
-  if(S.finder||localStorage.getItem(k))return close();
-  localStorage.setItem(k,'1');ask('<h2>찾기 번호를 만들어 둘까요?</h2><p>비밀번호를 잊어도 다시 들어올 수 있는 번호예요. 나중에 기록 화면에서 만들 수도 있어요.</p><div class="row"><button class="main" data-a="keyForm">지금 만들기</button><button data-a="close">나중에</button></div>');
+  home(false);if(first)return welcome();hud();setTimeout(eggCheck,800);const k='my-island-mail:'+CLOUD.user.uid;
+  if(S.finder===3||localStorage.getItem(k))return close();
+  localStorage.setItem(k,'1');ask('<h2>이메일을 등록할까요?</h2><p>아이디나 비밀번호를 잊어도 이메일로 다시 찾을 수 있어요. 부모님과 함께 해 주세요. 나중에 기록 화면에서 등록할 수도 있어요.</p><div class="row"><button class="main" data-a="mailForm">지금 등록하기</button><button data-a="close">나중에</button></div>');
 }
 function findForm(){
-  gate();const ids=seen();authBox(`<div class="top"><h1>아이디 · 비밀번호 찾기</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div>
-  <label for="fkey">찾기 번호 12자리</label><input type="text" id="fkey" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="0000 0000 0000"><p class="soft">아이디를 만들 때 받은 번호예요. 부모님께 맡겨 둔 사진이나 종이를 찾아보세요.</p>
-  <p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="find">찾기</button>
+  gate();const ids=seen();authBox(top2('h1','아이디 · 비밀번호 찾기')+mailBox('등록한 이메일로 새 비밀번호를 정하는 메일을 보내요.')+foot('sendMail','메일 받기')+`<div class="row"><button class="link" data-a="gotMail">메일에서 비밀번호를 이미 정했어요</button></div>
   ${ids.length?`<p style="margin-top:20px"><b>이 태블릿에서 쓴 아이디</b></p><div class="sw">${ids.map(i=>`<button data-a="useId" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div>`:''}`);
 }
+const gotMail=(m,sent)=>authBox(top2('h1',sent?'메일을 보냈어요':'새 비밀번호 넣기')+(sent?`<div class="note"><b>1.</b> ${esc(m)} 메일함에서 링크를 눌러 새 비밀번호를 정해요.<br><b>2.</b> 여기로 돌아와서 그 비밀번호를 넣어요.</div><p class="soft">메일이 안 보이면 스팸함도 확인해 주세요. 부모님 휴대폰에서 링크를 열어도 돼요.</p><input type="hidden" id="umail" value="${esc(m)}">`:mailBox('메일을 받은 이메일 주소예요.',m))+`<label for="upw">메일에서 정한 새 비밀번호</label>${pwBox(false)}`+foot('openMail','계속하기'));
 /* ---------- 알과 약속 ---------- */
 function eggCheck(){
   if(first||D.open||decoOn||!$('#home').hidden)return;
@@ -259,32 +263,35 @@ function party(){if(calm)return;setTimeout(()=>{for(let i=0;i<16;i++){const b=do
 const mine=()=>{S=load(skey())||fresh();first=!S.isle;lastR=0;W.setHero(S.look);BGM.set(S.music);sync()};
 const ACT={
 gate(v){gate(v)},
-peek(v,b){const e=$('#upw'),on=e.type==='password';e.type=on?'text':'password';b.textContent=on?'숨기기':'보기'},
+peek(v,b){const e=b.previousElementSibling,on=e.type==='password';e.type=on?'text':'password';b.textContent=on?'숨기기':'보기'},
 findForm(){findForm()},
 useId(v){gate('login');$('#uid').value=v;$('#upw').focus()},
 async busy(f){const b=$('#enter'),er=t=>{if($('#err'))$('#err').textContent=t};b.disabled=true;er('');try{await f()}catch(e){b.disabled=false;er(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');console.warn(e.code||e)}},
-find(){
-  const c=$('#fkey').value.replace(/\D/g,'');if(c.length!==12){$('#err').textContent='숫자 12개를 모두 넣어 주세요.';return $('#fkey').focus()}
-  ACT.busy(async()=>{found=await CLOUD.find(c);authBox(`<div class="top"><h1>찾았어요!</h1><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="note">내 아이디<br><b style="font-size:26px">${esc(found.id)}</b></div><button data-a="useId" data-v="${esc(found.id)}">비밀번호를 알아요, 로그인할게요</button><label for="upw">새 비밀번호</label>${pwBox(true,'6글자 이상')}<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="reset">새 비밀번호로 시작하기</button>`)});
+sendMail(){if(!mailOk())return;const m=email();ACT.busy(async()=>{await CLOUD.askMail(m);gotMail(m,true)})},
+gotMail(){gotMail($('#umail').value.trim())},
+openMail(){
+  if(!mailOk()||!pwOk())return;const m=email(),pw=$('#upw').value;
+  ACT.busy(async()=>{found=await CLOUD.openMail(m,pw);authBox(top2('h1','아이디를 찾았어요!')+`<p>${found.list.length>1?'내 아이디를 골라 주세요. 고른 아이디만 새 비밀번호로 바뀌어요.':'아래 아이디를 누르면 새 비밀번호로 들어가요.'}</p><div class="sw">${found.list.map((x,i)=>`<button class="main" data-a="reset" data-v="${i}">${esc(x.id)}</button>`).join('')}</div><p class="err" id="err" role="alert"></p>`)});
 },
-reset(){
-  const pw=$('#upw').value;if(pw.length<6){$('#err').textContent='비밀번호는 6글자 이상이에요.';return $('#upw').focus()}
-  ACT.busy(async()=>{await CLOUD.reset(found,pw);found=null;mine();toast('비밀번호를 바꿨어요.');enterCloud()});
+async reset(i,b){
+  if(b.disabled)return;const all=[...D.querySelectorAll('[data-a=reset]')];all.forEach(b=>b.disabled=true);$('#err').textContent='';
+  try{await CLOUD.reset(found,found.list[i]);found=null;mine();toast('새 비밀번호로 바꿨어요.');enterCloud()}
+  catch(e){all.forEach(b=>b.disabled=false);if($('#err'))$('#err').textContent=WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.';console.warn(e.code||e)}
 },
-keyForm(){keyForm()},
-showKey(){showKey(()=>close())},
-keyOk(){const f=keyNext;keyNext=null;f?.()},
-makeKey(){ACT.busy(async()=>{await CLOUD.makeFinder($('#upw').value);S.finder=1;save();if(sheet)open(sheet);showKey(()=>close())})},
+mailForm(){mailForm()},
+setMail(){if(!mailOk())return;const m=email();ACT.busy(async()=>{await CLOUD.setMail($('#upw').value,m);S.finder=3;save();if(sheet)open(sheet);close();toast('이메일을 등록했어요.')})},
+pwForm(){pwForm()},
+setPw(){if(!pwOk())return;ACT.busy(async()=>{await CLOUD.changePw($('#unow').value,$('#upw').value);close();toast('비밀번호를 바꿨어요.')})},
 music(){S.music=!S.music;save();BGM.set(S.music);open('log')},
 async auth(){
   const id=CLOUD.tidy($('#uid').value),pw=$('#upw').value,er=t=>{if($('#err'))$('#err').textContent=t},b=$('#enter'),up=mode==='signup';
-  if(!CLOUD.okId(id)){er('아이디는 한글, 영어, 숫자로 2~10글자예요.');return $('#uid').focus()}if(pw.length<6){er('비밀번호는 6글자 이상이에요.');return $('#upw').focus()}
+  if(!CLOUD.okId(id)){er('아이디는 한글, 영어, 숫자로 2~10글자예요.');return $('#uid').focus()}if(!pwOk()||(up&&!mailOk()))return;const to=up?email():'';
   b.disabled=true;er('');
   try{
     await(up?CLOUD.signup:CLOUD.login)(id,pw);
     if(up){save(true);if(!first){syncState({rev:'',dirty:true});localStorage.removeItem(KEY)}}
     else mine();
-    navigator.storage?.persist?.().catch(()=>{});enterCloud(pw);
+    navigator.storage?.persist?.().catch(()=>{});enterCloud(pw,to);
   }catch(e){b.disabled=false;er(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');console.warn(e.code)}
 },
 retry(){enterCloud()},
