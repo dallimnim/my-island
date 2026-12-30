@@ -20,7 +20,7 @@ const AUTH=k=>`https://identitytoolkit.googleapis.com/v1/accounts:${k}?key=${K}`
 const utf=s=>new TextEncoder().encode(s);
 const stretch=async(s,salt,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf(salt),iterations:200000},await crypto.subtle.importKey('raw',utf(s),'PBKDF2',false,['deriveBits']),n));
 const sign=(kind,email,password)=>post(AUTH(kind),{email,password,returnSecureToken:true}),wrong=e=>/CREDENTIALS|NOT_FOUND|INVALID_PASSWORD/.test(e.code);
-function use(id,r){token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;const mail=CLOUD.user?.uid===r.localId?CLOUD.user.mail:undefined;CLOUD.user={uid:r.localId,id,rt:r.refreshToken,mail};keep()}
+function use(id,r){token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;const o=CLOUD.user?.uid===r.localId?CLOUD.user:{};CLOUD.user={uid:r.localId,id,rt:r.refreshToken,mail:o.mail,role:o.role};keep()}
 /* 아이가 쓴 비밀번호 대신, 거기서 만든 긴 글자를 보냅니다. 관리자가 저장된 내용을 봐도 원래 비밀번호는 보이지 않습니다 */
 const hard=async(id,pw)=>'v2-'+hex(await stretch(pw,'my-island-pw:'+id,256));
 /* 예전에 만든 아이디는 비밀번호를 그대로 보냈으므로 두 가지를 차례로 해 봅니다 */
@@ -31,7 +31,8 @@ CLOUD.login=async(id,pw)=>use(id,(await me(id,pw)).r);
    메일 주소로 된 계정은 메일 확인에만 쓰고, 형제가 부모님 이메일 하나를 같이 쓸 수 있습니다. */
 const DOCS=`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents`,bear=t=>({Authorization:'Bearer '+t,'Content-Type':'application/json'});
 const link=(r,id,email,pws)=>call(`${DOCS}/links/${r.localId}`,{method:'PATCH',headers:bear(r.idToken),body:JSON.stringify({fields:{id:{stringValue:id},email:{stringValue:email},pws:{arrayValue:{values:pws.map(p=>({stringValue:p}))}}}})});
-const turn=async(id,r,h)=>{await post(AUTH('update'),{idToken:r.idToken,password:h,returnSecureToken:true});const n=await sign('signInWithPassword',mail(id),h);use(id,n);return n};
+const shift=async(id,r,h)=>{await post(AUTH('update'),{idToken:r.idToken,password:h,returnSecureToken:true});const n=await sign('signInWithPassword',mail(id),h);return n};
+const turn=async(id,r,h)=>{const n=await shift(id,r,h);use(id,n);return n};
 CLOUD.okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(m)&&m.length<=100;
 CLOUD.setMail=async(pw,email)=>{
   const id=CLOUD.user.id,m=await me(id,pw),r=m.old?await turn(id,m.r,m.h):m.r;use(id,r);
@@ -56,7 +57,8 @@ CLOUD.openMail=async(email,pw)=>{
 CLOUD.reset=async(f,x)=>{
   let m,old;for(old of x.pws){try{m=await sign('signInWithPassword',mail(x.id),old);break}catch(e){if(!wrong(e))throw e}}
   if(!m)throw fail('OLD_KEY');const h=await hard(x.id,f.pw);await link(m,x.id,f.email,[h,old]);await turn(x.id,m,h);CLOUD.user.mail=f.email;keep();
-};CLOUD.forget=()=>{CLOUD.user=null;token='';localStorage.removeItem(SES)};
+};
+CLOUD.forget=()=>{CLOUD.user=null;token='';localStorage.removeItem(SES)};
 async function auth(){
   if(token&&Date.now()<until)return token;
   refreshing??=(async()=>{try{
@@ -65,6 +67,36 @@ async function auth(){
   }catch(e){throw /TOKEN|USER/.test(e.code)?fail('LOGIN_AGAIN'):e}finally{refreshing=null}})();
   return refreshing;
 }
+/* ---------- 관리자 (부모님·선생님) ----------
+   groups/{관리자 uid}: 모임 이름과 규칙. members/{아이 uid}: 어느 관리자의 아이인지. 아이의 비밀번호를 아는 사람만 연결할 수 있습니다. */
+const enc=o=>({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='number'?{integerValue:String(v)}:{stringValue:v}]))}),dec=d=>Object.fromEntries(Object.entries(d.fields).map(([k,v])=>[k,'integerValue'in v?+v.integerValue:v.stringValue]));
+const read=async(path,t)=>{try{return await call(`${DOCS}/${path}`,{headers:bear(t)})}catch(e){if(e.http===404)return null;throw e}};
+const write=(path,o,t)=>call(`${DOCS}/${path}`,{method:'PATCH',headers:bear(t),body:JSON.stringify(enc(o))});
+CLOUD.role=v=>{CLOUD.user.role=v;keep()};
+CLOUD.group=async()=>{const d=await read('groups/'+CLOUD.user.uid,await auth());return d&&dec(d)};
+CLOUD.setGroup=async g=>write('groups/'+CLOUD.user.uid,g,await auth());
+/* 아이에게 적용되는 규칙. 관리자가 없으면 null */
+CLOUD.rule=async()=>{const t=await auth(),m=await read('members/'+CLOUD.user.uid,t);if(!m)return null;const g=await read('groups/'+dec(m).admin,t);return g&&dec(g)};
+CLOUD.island=async uid=>{const d=await read('islands/'+uid,await auth());return d&&{data:d.fields.data.stringValue,rev:d.updateTime}};
+CLOUD.kids=async()=>{
+  const t=await auth(),q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'members'}],where:{fieldFilter:{field:{fieldPath:'admin'},op:'EQUAL',value:{stringValue:CLOUD.user.uid}}}}})});
+  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};try{k.isle=await CLOUD.island(k.uid)}catch(e){k.bad=true}return k}));
+};
+const join=async(id,r)=>{
+  const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
+  await write('members/'+r.localId,{admin:CLOUD.user.uid,id},r.idToken);
+};
+CLOUD.makeKid=async(id,pw)=>{const h=await hard(id,pw),r=await sign('signUp',mail(id),h);await link(r,id,'',[h]);await join(id,r)};
+CLOUD.addKid=async(id,pw)=>{
+  const m=await me(id,pw);if(m.r.localId===CLOUD.user.uid||await read('groups/'+m.r.localId,m.r.idToken))throw fail('IS_BOSS');
+  const r=m.old?await shift(id,m.r,m.h):m.r,l=await read('links/'+r.localId,r.idToken);await link(r,id,l?.fields.email.stringValue||'',[m.h]);await join(id,r);
+};
+CLOUD.kidPw=async(k,pw)=>{
+  const l=await read('links/'+k.uid,await auth());if(!l)throw fail('OLD_KEY');let m,old;
+  for(old of l.fields.pws.arrayValue.values.map(v=>v.stringValue)){try{m=await sign('signInWithPassword',mail(k.id),old);break}catch(e){if(!wrong(e))throw e}}
+  if(!m)throw fail('OLD_KEY');const h=await hard(k.id,pw);await link(m,k.id,l.fields.email.stringValue,[h,old]);await shift(k.id,m,h);
+};
+CLOUD.dropKid=async uid=>call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(await auth())});
 const doc=()=>`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents/islands/${CLOUD.user.uid}`;
 /* 저장된 섬: {data, rev} 또는 없으면 null */
 CLOUD.get=async()=>{

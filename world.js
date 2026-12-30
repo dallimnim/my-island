@@ -213,21 +213,26 @@ function makeThumbs(){
   W.shot=(g,front)=>{const m=new THREE.Mesh(g,mat);s.add(m);g.computeBoundingSphere();const b=g.boundingSphere,d=b.radius/Math.sin(.2);c.position.set(b.center.x+(front?.12:.5)*d,b.center.y+(front?.1:.38)*d,b.center.z+d*.85);c.lookAt(b.center);r.render(s,c);s.remove(m);return r.domElement.toDataURL()};
   /* 첫 화면의 작은 섬 그림. 배경은 비워 두고 하늘은 CSS가 그립니다 */
   W.poster=async(w,h)=>{
-    const load=(st,sp)=>new THREE.TextureLoader().loadAsync(ART[st+'-'+sp]).then(t=>{t.colorSpace=THREE.SRGBColorSpace;return t}),pals=[[2,-3.1,2.7,1.75],[6,-1.25,3.5,1.8],[4,2.35,3.3,1.7],[5,4,2.4,1.8]],tx=await Promise.all(pals.map(p=>load(2,p[0])));
-    const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,w/h,1,90),L=new THREE.DirectionalLight('#fff0d2',2.1);L.position.set(-6,12,9);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});L.shadow.bias=-.0006;L.shadow.normalBias=.03;S.add(L,new THREE.HemisphereLight('#ffffff','#dfe6c8',1.95));
+    const load=(st,sp)=>new THREE.TextureLoader().loadAsync(ART[st+'-'+sp]).then(t=>{t.colorSpace=THREE.SRGBColorSpace;return t}),pals=[[2,-2,3.2,1.65],[6,1.35,2.9,1.75],[4,4.4,2.5,1.55],[5,2.4,4.4,1.6]],tx=await Promise.all(pals.map(p=>load(2,p[0])));
+    const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,w/h,1,90),L=new THREE.DirectionalLight('#a9c6ff',1.15);L.position.set(7,12,8);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});L.shadow.bias=-.0006;L.shadow.normalBias=.03;S.add(L,new THREE.HemisphereLight('#7f9fd0','#3a4a55',1.15));
     const own=[],add=(g,x,y,z,s=1,ry=0,keep)=>{const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.scale.setScalar(s);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;S.add(m);if(!keep)own.push(g);return m},put=(k,x,z,s,ry)=>add(mk(ITEMS[k][3]),x,0,z,s,ry);
     add(mk(M=>{M.raw(new THREE.CylinderGeometry(6.6,6.75,.5,96),'#83cd62',0,-.25,0);M.raw(new THREE.TorusGeometry(6.6,.24,14,96),'#76c156',0,-.24,0,{rx:Math.PI/2});M.raw(new THREE.CylinderGeometry(6.7,6.1,1.3,96),'#c98d5b',0,-1.1,0)}),0,0,0);
-    if(house)add(house.geometry,-3.1,0,-1.5,1.22,.42,true);
-    put('apple',1.25,-2.1,1.85,.3);put('rainbow',3.9,-4.3,3.1,-.12).castShadow=false;put('carrots',3.1,-.4,1.5,.2);put('berries',4.7,.35,1.4,-.15);put('mailbox',-1.35,.9,1.15,.3);put('rosebush'in ITEMS?'rosebush':'rose',-5.1,.3,1.35,0);put('birdhouse',5.3,-1.5,1.35,-.3);
-    for(const[k,x,z,s]of[['daisy',-4.4,3,1.15],['tulip',.6,4.7,1.1],['daisy',5.2,2.9,1.1],['tulip',-2.6,4.7,1.05],['mushroom',2,-2.9,1.1],['daisy',-.4,1.2,.95],['sunflower',-5.4,-1.6,1.1]])put(k,x,z,s,x);
+    /* 밤의 섬: 창문과 등불에 불을 켭니다 */
+    const glow=(x,y,z,c,i,d)=>{const l=new THREE.PointLight(c,i,d,1.6);l.position.set(x,y,z);S.add(l)};
+    if(house){add(house.geometry,-1.5,0,-1.7,1.5,.12,true);const wg=new THREE.Group(),lit=new THREE.MeshBasicMaterial({color:'#ffd27a'});wg.position.set(-1.5,0,-1.7);wg.scale.setScalar(1.5);wg.rotation.y=.12;
+      for(const x of[-.98,.98])for(const a of[-.125,.125])for(const b of[-.125,.125]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.19,.19),lit);m.position.set(x+a,1.035+b,1.256);wg.add(m);own.push(m.geometry)}
+      const o=new THREE.Mesh(new THREE.CircleGeometry(.12,24),lit);o.position.set(0,1,1.285);wg.add(o);own.push(o.geometry);S.add(wg)}
+    glow(-2.9,1.5,1.3,'#ffb45a',13,7);glow(.1,1.5,1.4,'#ffb45a',13,7);
+    put('apple',2.9,-2.6,1.75,.3);put('pine'in ITEMS?'pine':'apple',-5,-1.9,1.7,.2);put('carrots',4.7,-.5,1.3,-.2);put('mailbox',.95,.75,1.15,.2);put('lamp',-4.3,1.1,1.35,0);put('lamp',3.4,.6,1.35,0);put('campfire',3.2,3.2,1.2,0);put('bench',-3.9,2.9,1.15,.5);
+    glow(-4.3,2.2,1.5,'#ffd58a',9,6);glow(3.4,2.2,1,'#ffd58a',9,6);glow(3.2,.9,3.4,'#ff8a3d',12,5.5);glow(-.3,2.6,6.2,'#ffe2bd',17,6);
+    for(const[k,x,z,s]of[['daisy',-5.3,.2,1.1],['tulip',-.9,4.8,1.1],['daisy',5.3,2,1.05],['tulip',-2.4,4.5,1],['mushroom',1.9,-1.2,1],['daisy',1.4,4.9,1]])put(k,x,z,s,x);
     for(let a=-.35;a<Math.PI+.36;a+=.172){const m=put('fence',Math.cos(a)*6.15,-Math.sin(a)*6.15,1.04,a-Math.PI/2+Math.PI)}
-    const p=heroParts({...NEWLOOK,hair:1}),kid=new THREE.Group();for(const[g,x,y,rz]of[[p.head,0,.66,0],[p.body,0,0,0],[p.arm,-.2,.64,-1.9],[p.arm,.2,.64,.55],[p.leg,-.13,.24,0],[p.leg,.13,.24,0]]){const m=new THREE.Mesh(g,mat);m.castShadow=true;m.position.set(x,y,0);m.rotation.z=rz;kid.add(m);own.push(g)}kid.scale.setScalar(1.35);kid.position.set(.55,0,2.7);S.add(kid);
-    pals.forEach(([,x,z,k],i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx[i],alphaTest:.35}));s.center.set(.5,.03);s.scale.set(k,k,1);s.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CircleGeometry(k*.28,24),blobM());b.rotation.x=-Math.PI/2;b.position.set(x,.03,z);S.add(s,b)});
-    const air=new THREE.MeshBasicMaterial({vertexColors:true}),cloud=(x,y,z,s)=>{const g=mk(M=>{for(const[a,b,q]of[[0,0,1],[-1.05,-.22,.72],[1.1,-.18,.8],[.45,.42,.75],[-.5,.3,.7]])M.s(q,'#ffffff',a,b,0)}),m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#8fa6b5',emissiveIntensity:.35}));m.position.set(x,y,z);m.scale.setScalar(s);S.add(m);own.push(g)};
-    const wide=w/h,half=Math.min(9.5,Math.max(7.3,3.9*wide));cloud(-half*1.02,5.4,-6,1.25);cloud(half*1.05,4.7,-6,1.35);cloud(half*.35,7.4,-9,.75);
-    for(const[x,y,q]of[[-.75,4.5,.3],[6.6,4.2,.28],[7.3,2.9,.24]]){const m=add(mk(M=>{M.c(.75,.75,.2,'#f7c12e',0,-.1,0);M.c(.55,.55,.23,'#ffdc62',0,-.115,0)}),x,y,-.5,q);m.rotation.set(1.35,0,.35)}
+    const p=heroParts({...NEWLOOK,hair:1}),kid=new THREE.Group();for(const[g,x,y,rz]of[[p.head,0,.66,0],[p.body,0,0,0],[p.arm,-.2,.64,-1.9],[p.arm,.2,.64,.55],[p.leg,-.13,.24,0],[p.leg,.13,.24,0]]){const m=new THREE.Mesh(g,mat);m.castShadow=true;m.position.set(x,y,0);m.rotation.z=rz;kid.add(m);own.push(g)}kid.scale.setScalar(1.35);kid.position.set(-.35,0,2.5);S.add(kid);
+    pals.forEach(([,x,z,k],i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx[i],alphaTest:.35,color:'#c3b6b4'}));s.center.set(.5,.03);s.scale.set(k,k,1);s.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CircleGeometry(k*.28,24),blobM());b.rotation.x=-Math.PI/2;b.position.set(x,.03,z);S.add(s,b)});
+    const air=new THREE.MeshBasicMaterial({vertexColors:true}),cloud=(x,y,z,s)=>{const g=mk(M=>{for(const[a,b,q]of[[0,0,1],[-1.05,-.22,.72],[1.1,-.18,.8],[.45,.42,.75],[-.5,.3,.7]])M.s(q,'#ffffff',a,b,0)}),m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,emissive:'#3d5a78',emissiveIntensity:.55}));m.position.set(x,y,z);m.scale.setScalar(s);S.add(m);own.push(g)};
+    const wide=w/h;cloud(-6.6,-1.7,3.2,.95);cloud(6.5,-1.5,3.4,1.1);cloud(-7.4,3.6,-5,.8);cloud(7.6,4.4,-6,.9);
     /* 섬의 너비와 나무 높이가 모두 들어오는 거리 */
-    const t=Math.tan(C.fov*Math.PI/360),d=Math.max(7.4/(t*wide),4.35/t);C.position.set(0,d*.3+1.2,d*.955);C.lookAt(0,1.45,0);
+    const t=Math.tan(C.fov*Math.PI/360),d=Math.max(7.9/(t*wide),4.6/t);C.position.set(0,d*.3+1.2,d*.955);C.lookAt(0,1.05,0);
     const c0=r.getPixelRatio();r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.setSize(w,h);r.render(S,C);const b=await new Promise(q=>r.domElement.toBlob(q,'image/png'));
     r.shadowMap.enabled=false;r.setSize(150,150);own.forEach(g=>g.dispose());tx.forEach(x=>x.dispose());L.shadow.map?.dispose();return URL.createObjectURL(b);
   };

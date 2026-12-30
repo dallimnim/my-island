@@ -1,23 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 로그인한 사람은 자기 섬 하나만 읽고 쓸 수 있습니다.
+    function me() { return request.auth != null ? request.auth.uid : ''; }
+    // 로그인한 사람이 그 아이의 관리자(부모님, 선생님)인지
+    function bossOf(uid) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/members/$(uid))
+        && get(/databases/$(database)/documents/members/$(uid)).data.admin == request.auth.uid;
+    }
+    // 섬: 본인만 쓰고, 관리자는 보기만 합니다.
     match /islands/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow get: if me() == uid || bossOf(uid);
+      allow create, update: if me() == uid
         && request.resource.data.keys().hasOnly(['id', 'data'])
         && request.resource.data.id is string && request.resource.data.id.size() <= 20
         && request.resource.data.data is string && request.resource.data.data.size() < 900000;
     }
-    // 찾기용 이메일: 본인, 그리고 그 이메일의 메일을 직접 확인한 사람만 읽을 수 있습니다.
+    // 비밀번호 찾기: 본인, 관리자, 그 이메일의 메일을 직접 확인한 사람만 읽습니다.
     match /links/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid
-        || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email));
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow get: if me() == uid || bossOf(uid);
+      allow list: if request.auth != null && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email;
+      allow create, update: if me() == uid
         && request.resource.data.keys().hasOnly(['id', 'email', 'pws'])
         && request.resource.data.id is string && request.resource.data.id.size() <= 20
         && request.resource.data.email is string && request.resource.data.email.size() <= 100
         && request.resource.data.pws is list && request.resource.data.pws.size() <= 2;
+    }
+    // 관리자가 정한 규칙: 관리자가 쓰고, 연결된 아이가 읽습니다.
+    match /groups/{uid} {
+      allow get: if me() == uid || (request.auth != null
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.admin == uid);
+      allow create, update: if me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'max', 'pay', 'bonus'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 10
+        && request.resource.data.pay is int && request.resource.data.pay >= 1 && request.resource.data.pay <= 1000
+        && request.resource.data.bonus is int && request.resource.data.bonus >= 0 && request.resource.data.bonus <= 1000;
+    }
+    // 아이와 관리자 연결: 아이 아이디로 로그인해야 만들 수 있고, 관리자만 끊습니다.
+    match /members/{uid} {
+      allow get: if me() == uid || (request.auth != null && resource.data.admin == request.auth.uid);
+      allow list: if request.auth != null && resource.data.admin == request.auth.uid;
+      allow create: if me() == uid && request.resource.data.keys().hasOnly(['admin', 'id'])
+        && request.resource.data.admin is string && request.resource.data.admin.size() <= 128
+        && request.resource.data.admin != uid
+        && request.resource.data.id is string && request.resource.data.id.size() <= 20;
+      allow delete: if request.auth != null && resource.data.admin == request.auth.uid;
     }
   }
 }
