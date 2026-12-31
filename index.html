@@ -32,7 +32,10 @@ p{margin:6px 0}.soft{color:var(--soft);font-weight:500}img{display:block;max-wid
 .where{display:flex;align-items:center;justify-content:space-between;gap:14px}.where button{min-height:44px;padding:4px 16px;background:var(--teal);border-color:var(--teal);color:#fff}
 #mail{position:fixed;right:14px;top:calc(14px + var(--sat));width:62px;height:62px;padding:7px;border:0;border-radius:22px;background:#fffaf0f2;box-shadow:0 5px 18px #3b2a1a24;z-index:3}#mail[hidden],#mail .badge:empty{display:none}#mail svg{display:block;width:100%;height:100%}#mail[aria-pressed=true]{background:var(--mint)}#mail .badge{right:-5px;top:-5px}
 #stop{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:8px;padding:calc(17vh + var(--sat)) 24px 0;background:linear-gradient(#dff1f5,#fffaf0)}#stop[hidden]{display:none}#stop .row{justify-content:center;margin-top:10px}
-.lefttime{font-size:15px;color:var(--soft);margin-top:4px}
+#hud .money,#hud .where button{flex:none}
+@media(max-width:480px){#hud .where{flex-wrap:wrap;gap:4px 12px}#hud .where>b{flex:1 0 100%}}
+#time{position:fixed;right:14px;top:calc(82px + var(--sat));width:62px;height:62px;border-radius:22px;background:#fffaf0f2;box-shadow:0 5px 18px #3b2a1a24;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}#time[hidden]{display:none}#time svg{width:26px;height:26px}#time b{font-size:16px;white-space:nowrap}#time.few{background:#ffe1da;color:#a92f1c}
+@media(min-width:600px){#time{right:86px;top:calc(14px + var(--sat))}.timed #hud{max-width:calc(100vw - 176px)}}
 @media(min-width:760px) and (orientation:landscape){.open #stop{padding-right:calc(min(420px,44vw) + 38px)}}
 #seat{position:fixed;left:50%;bottom:calc(122px + var(--sab));transform:translateX(-50%);box-shadow:0 5px 18px #3b2a1a33;z-index:1}#seat[hidden]{display:none}
 .step1{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:18px;margin:6px 0;padding:6px 14px}.step1 b{flex:1}.step1 span{width:26px;text-align:center}.step1 small{font-size:15px;white-space:nowrap}.step1.did{background:var(--mint);border-color:#9fd9ca;color:#12695b}
@@ -57,7 +60,8 @@ textarea{font:inherit;color:inherit;width:100%;border:2px solid var(--line);bord
 .badge{position:absolute;right:8px;top:0;min-width:24px;height:24px;border-radius:12px;background:#d9432f;color:#fff;font-size:14px;line-height:24px;padding:0 6px}
 #sheet{position:fixed;background:var(--paper);box-shadow:0 10px 40px #3b2a1a33;overflow:auto;z-index:2;overscroll-behavior:contain;left:0;right:0;bottom:0;height:56%;border-radius:32px 32px 0 0;padding:20px 20px calc(118px + var(--sab))}
 #sheet[hidden],#dock[hidden],#hud[hidden],#deco[hidden],#bubble[hidden]{display:none}
-@media(min-width:760px) and (orientation:landscape){#sheet{left:auto;right:14px;top:14px;bottom:14px;height:auto;width:min(420px,44vw);border-radius:32px;padding:22px}.open #dock{left:calc((100vw - min(420px,44vw) - 14px)/2)}.open #seat{left:calc((100vw - min(420px,44vw) - 14px)/2)}.open #mail{right:calc(min(420px,44vw) + 26px)}.open #hud{max-width:calc(100vw - min(420px,44vw) - 112px)}}
+@media(min-width:760px) and (orientation:landscape){#sheet{left:auto;right:14px;top:14px;bottom:14px;height:auto;width:min(420px,44vw);border-radius:32px;padding:22px}.open #dock{left:calc((100vw - min(420px,44vw) - 14px)/2)}.open #seat{left:calc((100vw - min(420px,44vw) - 14px)/2)}.open #mail{right:calc(min(420px,44vw) + 26px)}.open #hud{max-width:calc(100vw - min(420px,44vw) - 112px)}.open #time{right:calc(min(420px,44vw) + 26px);top:calc(82px + var(--sat))}}
+@media(min-width:1000px) and (orientation:landscape){.open #time{right:calc(min(420px,44vw) + 98px);top:calc(14px + var(--sat))}.timed.open #hud{max-width:calc(100vw - min(420px,44vw) - 184px)}}
 @media(max-width:900px){#hud .day{min-width:0}}
 @media(max-width:430px){#dock button{width:64px}#dock img{width:38px;height:38px}}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.x{width:46px;padding:0;font-size:20px;flex:none}
@@ -91,7 +95,7 @@ dialog::backdrop{background:#2c3a3a80}dialog.form{text-align:left}dialog .big{wi
 .doors{display:flex;flex-wrap:wrap;gap:12px}.doors button{min-height:58px;padding:10px 28px;font-size:19px;font-weight:800;letter-spacing:-.03em;border:1.5px solid #cdd6dc;background:#fff;color:#1a2338;transition:background .15s,border-color .15s}.doors .kid{background:#d9431f;border-color:#d9431f;color:#fff}
 .doors .kid:hover{background:#bd3716;border-color:#bd3716}.doors .grown:hover{border-color:#1a2338}.doors button:active{transform:translateY(2px)}
 #home .tip{margin:14px 0 0;font-size:16px;font-weight:500;color:#4d5867}
-#pic{position:relative;min-height:0}#pic img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:1700/1332;-webkit-mask:url(img/world-mask.png?v=1231d) 0 0/100% 100%;mask:url(img/world-mask.png?v=1231d) 0 0/100% 100%}
+#pic{position:relative;min-height:0}#pic img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:1700/1332;-webkit-mask:url(img/world-mask.png?v=1231e) 0 0/100% 100%;mask:url(img/world-mask.png?v=1231e) 0 0/100% 100%}
 @media(max-aspect-ratio:1/1){.card{max-height:none;grid-template:auto auto 1fr/1fr;row-gap:clamp(20px,4vh,56px)}.say{padding:0;text-align:center}.doors,.brand{justify-content:center}#home h1{font-size:clamp(34px,8vw,66px)}}
 @media(max-width:560px){#home{padding:0}.card{border-radius:0;max-height:none;padding:calc(24px + var(--sat)) 18px calc(16px + var(--sab))}.doors{gap:9px}.doors button{padding:10px 20px;font-size:18px}}
 @media(max-height:520px) and (min-aspect-ratio:1/1){.card{padding:14px 24px}.brand img{width:32px;height:32px}.say{padding:0}#home h1{font-size:32px;margin-bottom:12px}.doors button{min-height:48px;padding:6px 20px;font-size:17px}#home .tip{margin-top:8px}}
@@ -118,6 +122,7 @@ dialog.auth .row.left{justify-content:flex-start;margin-top:0}dialog [data-a=let
 <canvas id="c" aria-label="내 섬. 땅을 누르면 걸어가요"></canvas>
 <div id="no3d" hidden><p>섬을 그리지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.<br>미션 체크는 그대로 할 수 있어요.</p></div>
 <div id="fade"></div><div id="hud" hidden></div><div id="bubble" hidden></div>
+<div id="time" role="img" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#d99a2b" stroke-width="4"/><path d="M24 13v11l8 5" fill="none" stroke="#e8604c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b></div>
 <button id="mail" data-a="mail" aria-label="편지함" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="29" rx="7" fill="#ffe9a8" stroke="#d99a2b" stroke-width="2.5"/><path d="M6 15l15 12.5a5 5 0 0 0 6 0L42 15" fill="none" stroke="#d99a2b" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="29" r="5" fill="#e8604c"/></svg><span class="badge"></span></button>
 <section id="stop" hidden><h1>오늘 놀이 시간이 끝났어요</h1><p>섬은 내일 다시 만나요! 미션 체크와 편지함은 지금도 할 수 있어요.</p><div class="row"><button class="main" data-a="open" data-v="mission">미션 체크하기</button><button data-a="open" data-v="log">기록 보기</button></div></section>
 <button id="seat" class="main" data-a="seat" hidden>일어나기</button>
@@ -128,18 +133,18 @@ dialog.auth .row.left{justify-content:flex-start;margin-top:0}dialog [data-a=let
 <div class="say"><h1>해낼수록 <em>내 세상</em>이<br>포근하게 자라나요</h1>
 <div class="doors"><button class="kid" data-a="door" data-v="kid">내 섬으로 가기</button><button class="grown" data-a="door" data-v="boss">부모님 · 선생님</button></div>
 <p class="tip">처음이면 버튼을 누르고 새로 가입해요</p></div>
-<div id="pic"><img src="img/world.jpg?v=1231d" width="1700" height="1332" alt=""></div>
+<div id="pic"><img src="img/world.jpg?v=1231e" width="1700" height="1332" alt=""></div>
 </div></main>
 <main id="boss" hidden></main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
-<script src="art.js?v=1231d"></script>
-<script src="world.js?v=1231d"></script>
-<script src="items.js?v=1231d"></script>
-<script src="config.js?v=1231d"></script>
-<script src="cloud.js?v=1231d"></script>
-<script src="music.js?v=1231d"></script>
-<script src="game.js?v=1231d"></script>
+<script src="art.js?v=1231e"></script>
+<script src="world.js?v=1231e"></script>
+<script src="items.js?v=1231e"></script>
+<script src="config.js?v=1231e"></script>
+<script src="cloud.js?v=1231e"></script>
+<script src="music.js?v=1231e"></script>
+<script src="game.js?v=1231e"></script>
 </body>
 </html>
