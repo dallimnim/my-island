@@ -3,9 +3,12 @@ const HAS3D=!!window.THREE;
 const W={on:{},thumbs:{},ready:false};
 
 /* ---------- 모양 만들기: 여러 도형을 색이 든 하나의 덩어리로 합칩니다 ---------- */
-function maker(){
+/* only: 몇 번째 도형을 그릴지 고르는 함수. 움직이는 부분만 따로 만들 때 씁니다 */
+function maker(only){
+  let no=0;
   const P=[],N=[],C=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),nm=new THREE.Matrix3(),col=new THREE.Color();
   const add=(g,c,x=0,y=0,z=0,o={})=>{
+    if(only&&!only(no++))return M;
     e.set(o.rx||0,o.ry||0,o.rz||0);q.setFromEuler(e);m.compose(v.set(x,y,z).clone(),q,new THREE.Vector3(o.sx||1,o.sy||1,o.sz||1));nm.getNormalMatrix(m);col.set(c);
     const n=g.index?g.toNonIndexed():g,p=n.attributes.position,r=n.attributes.normal;
     for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);P.push(v.x,v.y,v.z);v.fromBufferAttribute(r,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);const k=.8+.26*(v.y*.5+.5);C.push(col.r*k,col.g*k,col.b*k)}
@@ -125,7 +128,7 @@ const LOOK={
   roof:['#e8705a','#4aa8d8','#6cbf7b','#f6b843','#a98be0','#f590b3']
 };
 const NEWLOOK={skin:0,hair:0,hairColor:1,top:4,pattern:1,bottom:0,bottomType:0,hat:0,glasses:0,bag:0,roof:0};
-function mk(f){const M=maker();f(M);return M.geo()}
+function mk(f,only){const M=maker(only);f(M);return M.geo()}
 
 function heroParts(l){
   const sk=LOOK.skin[l.skin],hc=LOOK.hairColor[l.hairColor],tc=LOOK.top[l.top],bc=LOOK.bottom[l.bottom];
@@ -172,7 +175,7 @@ if(HAS3D){
 const V3=THREE.Vector3,mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),geos={};
 const itemGeo=k=>geos[k]??=mk(ITEMS[k][3]);
 let scene,cam,ren,sunL,hemi,ground,foam,water,house,hero,heroBody,arms,legs,ring,ghost=null,placedG=[],placed=[],friends=[],eggs=[],R=8.5,yaw=0,dist=12,wantDist=12,goalYaw=null,inset=[0,0],cur=[0,0],closeUp=false;
-const pos=new V3(0,0,2.2),look=new V3(0,.8,2.2);let target=null,stuck=0,walkT=0,marker,texs={},tm=0,deco=false,cheer=0;
+const pos=new V3(0,0,2.2),look=new V3(0,.8,2.2);let target=null,stuck=0,hd=0,goal=null,act=null,drop=null,walkT=0,marker,texs={},tm=0,deco=false,cheer=0;
 const edge=(a,r=R)=>r*(1+.05*Math.sin(3*a+.6)+.035*Math.sin(5*a+2));
 const RW=5.5,RD=4.5;let indoor=false,room=null,walls=[],exits=[],far,sq=1;
 const land=(x,z,m=0)=>indoor?Math.abs(x)<=RW-m+.16&&Math.abs(z)<=RD-m+.16:Math.hypot(x,z)<edge(Math.atan2(z,x))-m;
@@ -198,7 +201,8 @@ W.init=canvas=>{
   ground=new THREE.Group();scene.add(ground);
   far=new THREE.Group();[[-38,-60,7],[30,-72,9],[62,-30,6],[-66,-14,6],[44,52,7],[-40,58,8]].forEach(([x,z,r],i)=>{const m=new THREE.Mesh(mk(M=>{M.s(r*1.15,'#f3dfad',0,-.3,0,{sy:.1});M.s(r,'#7fc46a',0,0,0,{sy:.22});for(let j=0;j<6;j++)M.s(r*.22,j%2?'#5aa95a':'#6cb868',Math.cos(j*2)*r*.45,r*.3,Math.sin(j*2)*r*.4)}),mat);m.position.set(x*2.1,-.5,z*2.1);m.scale.setScalar(1.8);far.add(m)});
   [[-26,15,-52,3],[12,19,-66,4],[48,14,-48,3],[-60,16,-20,4],[60,17,18,4],[0,18,64,4]].forEach(([x,y,z,k])=>{const m=new THREE.Mesh(mk(M=>{for(const[a,b,r]of[[0,0,1],[-1,-.2,.75],[1.05,-.15,.8],[.4,.45,.75]])M.s(r*k,'#ffffff',a*k,b*k,0)}),new THREE.MeshBasicMaterial({color:'#fff',fog:false,transparent:true,opacity:.92}));m.position.set(x*2.1,y*1.7,z*2.1);m.scale.setScalar(1.8);far.add(m)});scene.add(far);
-  hero=new THREE.Group();scene.add(hero);
+  hero=new THREE.Group();hero.rotation.order='YXZ';scene.add(hero);
+  const zt=canvasTex(64,(g,s)=>{g.font='800 54px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.strokeStyle='#4a5a9c';g.fillStyle='#fff';g.lineJoin='round';g.strokeText('z',s/2,s/2);g.fillText('z',s/2,s/2)});zz=[0,1,2].map(()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:zt,transparent:true,depthWrite:false}));m.visible=false;scene.add(m);return m});
   marker=new THREE.Mesh(new THREE.RingGeometry(.22,.32,28),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:0,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.position.y=.03;scene.add(marker);
   ring=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.5,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;ring.visible=false;scene.add(ring);
   light();makeThumbs();input(canvas);addEventListener('resize',size);size();W.ready=true;let last=performance.now();
@@ -235,9 +239,9 @@ W.setIsland=r=>{
   const m=new THREE.Mesh(mk(M=>o.forEach(([x,z,i])=>i%3?M.s(.09+(i%4)*.04,i%2?'#d5cdbb':'#c3bcab',x,-.18,z,{sy:.6}):M.star(.13,.04,i%2?'#f59a7e':'#ffd0c0',x,-.15,z,{rx:-Math.PI/2}))),mat);ground.add(m);
 };
 W.setPlaced=list=>{
-  placed=list;placedG.forEach(m=>{scene.remove(m);m.dispose()});placedG=[];const by={},d=new THREE.Object3D();
+  placed=list;if(act&&!list.includes(act.p))W.up(true);if(goal&&!list.includes(goal))goal=null;placedG.forEach(m=>{scene.remove(m);m.dispose()});placedG=[];const by={},d=new THREE.Object3D();
   /* 구역별로 묶어서 화면 밖의 구역은 그리지 않습니다 */
-  list.forEach((p,i)=>{if(!p.hide&&ITEMS[p.k])(by[p.k+'|'+Math.floor(p.x/16)+'|'+Math.floor(p.z/16)]??=[]).push(i)});
+  list.forEach((p,i)=>{if(!p.hide&&!(act?.parts&&act.p===p)&&ITEMS[p.k])(by[p.k+'|'+Math.floor(p.x/16)+'|'+Math.floor(p.z/16)]??=[]).push(i)});
   for(const b in by){const k=b.split('|')[0],ix=by[b],m=new THREE.InstancedMesh(itemGeo(k),mat,ix.length);ix.forEach((i,j)=>{const p=list[i];d.position.set(p.x,0,p.z);d.rotation.y=p.r*Math.PI/2;d.updateMatrix();m.setMatrixAt(j,d.matrix)});m.castShadow=!FLAT.has(k);m.receiveShadow=ITEMS[k][2]===0;m.userData.ix=ix;m.computeBoundingSphere();m.visible=!closeUp;scene.add(m);placedG.push(m)}
 };
 /* ---------- 내 방 ---------- */
@@ -271,7 +275,7 @@ W.style=(wall,floor)=>{
     g.add(p,new THREE.Mesh(mk(M=>{M.b(w,.24,.07,'#fff',0,0,.03);M.b(w+.2,.12,.16,'#fff',0,H,0);f(M)}),mat));g.position.set(x,0,z);g.rotation.y=ry;g.userData.n=[Math.sin(ry),Math.cos(ry)];walls.push(g);room.add(g)});
   room.visible=indoor;scene.add(room);
 };
-W.enter=(v,wall,floor)=>{indoor=v;closeUp=false;target=null;ghost&&W.ghost(null);if(v)W.style(wall,floor);pos.set(0,0,v?3:-.8);look.set(0,.8,v?1.2:-.8);hero.rotation.y=0;yaw=0;goalYaw=null;wantDist=dist=v?14:12;light();vis()};
+W.enter=(v,wall,floor)=>{W.up(true);indoor=v;closeUp=false;target=null;ghost&&W.ghost(null);if(v)W.style(wall,floor);pos.set(0,0,v?3:-.8);look.set(0,.8,v?1.2:-.8);hd=0;yaw=0;goalYaw=null;wantDist=dist=v?14:12;light();vis()};
 const tex=(st,sp)=>texs[st+'-'+sp]??=(()=>{const t=new THREE.TextureLoader().load(ART[st+'-'+sp]);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const blobM=()=>new THREE.MeshBasicMaterial({color:'#1d3a1c',transparent:true,opacity:.22,depthWrite:false});
 function spriteOf(st,f,h){const g=new THREE.Group(),s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(st,f.sp),alphaTest:.35,color:f.shiny?'#ffe08a':'#fff'}));s.center.set(.5,.03);s.scale.set(h,h,1);const b=new THREE.Mesh(new THREE.CircleGeometry(h*.26,20),blobM());b.rotation.x=-Math.PI/2;b.position.y=.025;g.add(s,b);g.userData={s,h};scene.add(g);return g}
@@ -294,35 +298,96 @@ W.ghost=(k,x,z,r=0,skip=-1)=>{if(ghost)scene.remove(ghost.m);ghost=null;ring.vis
 function moveGhost(x,z){if(!ghost)return;ghost.x=snap(ghost.k,x);ghost.z=snap(ghost.k,z);ghost.ok=W.valid(ghost.k,ghost.x,ghost.z,ghost.skip);ring.position.x=ghost.x;ring.position.z=ghost.z;ring.visible=true;ring.material.color.set(ghost.ok?'#fff7a8':'#ff4d3d');W.on.ghost?.(ghost.ok)}
 W.turn=()=>{if(ghost)ghost.r=(ghost.r+1)%4};
 W.got=()=>ghost&&{k:ghost.k,x:ghost.x,z:ghost.z,r:ghost.r,ok:ghost.ok};
-W.deco=v=>{deco=v;target=null;if(v){wantDist=Math.max(wantDist,15)}else{W.ghost(null);wantDist=12}};
-W.closet=v=>{closeUp=v;vis();target=null;if(v){goalYaw=0;hero.rotation.y=0}};
+W.deco=v=>{W.up(true);deco=v;target=null;if(v){wantDist=Math.max(wantDist,15)}else{W.ghost(null);wantDist=12}};
+W.closet=v=>{if(v)W.up(true);closeUp=v;vis();if(v)target=null;if(v){goalYaw=0;hd=0}};
 W.inset=(x,y)=>{inset=[x,y]};
 W.cheer=()=>{cheer=1.6};
 W.screen=i=>{const f=friends[i];if(!f)return null;const v=f.g.position.clone();v.y+=f.g.userData.h*1.02;v.project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
-W.visit=i=>{const f=friends[i];if(!f)return;f.wait=6;f.to=null;const p=f.g.position;if(pos.distanceTo(p)>9){pos.set(p.x+.2,0,p.z+4);look.copy(pos)}target=p.clone().add(new V3(.2,0,1.1));stuck=0};
-W.home=()=>{if(pos.length()>9){pos.set(1,0,2.5);look.copy(pos)}target=new V3(2.6,0,.8);stuck=0};
+W.visit=i=>{const f=friends[i];if(!f)return;W.up(true);f.wait=6;f.to=null;const p=f.g.position;if(pos.distanceTo(p)>9){pos.set(p.x+.2,0,p.z+4);look.copy(pos)}target=p.clone().add(new V3(.2,0,1.1));stuck=0};
+W.home=()=>{W.up(true);if(pos.length()>9){pos.set(1,0,2.5);look.copy(pos)}target=new V3(2.6,0,.8);stuck=0};
 W.info=()=>({pos:pos.toArray(),R,dist,placed:placed.length,friends:friends.map(f=>f.g.position.toArray()),calls:ren.info.render.calls,tris:ren.info.render.triangles});
 
-function free(x,z,r){if(!land(x,z,.3))return false;if(!indoor&&Math.abs(x-HOUSE.x)<1.75+r&&Math.abs(z-HOUSE.z)<1.4+r)return false;return!placed.some(p=>{const s=ITEMS[p.k]?.[2];return s&&!p.hide&&Math.hypot(x-p.x,z-p.z)<s+r})}
-function slide(p,dx,dz,r){if(free(p.x+dx,p.z+dz,r)){p.x+=dx;p.z+=dz;return true}const l=Math.hypot(dx,dz);for(const a of[.6,-.6,1.1,-1.1,1.55,-1.55]){const c=Math.cos(a),s=Math.sin(a),x=dx*c-dz*s,z=dx*s+dz*c;if(free(p.x+x,p.z+z,r)){p.x+=x;p.z+=z;return l>0}}return false}
+/* ---------- 앉기, 눕기, 타기 ----------
+   무엇을 어떻게 쓰는지는 items.js의 USE에 있습니다. act: 지금 쓰는 물건. 탈것은 잠깐 빌려 타는 것이라 내리면 제자리로 돌아갑니다 */
+let zz=[];const Q=THREE.Quaternion,AX={x:new V3(1,0,0),y:new V3(0,1,0),z:new V3(0,0,1)},qa=(a,v)=>new Q().setFromAxisAngle(AX[a],v);
+const useOf=k=>USE[k]||USE[k.split('_')[0]];
+const reach=p=>Math.max(.3,ITEMS[p.k][2]);
+const part=(k,only)=>{const m=new THREE.Mesh(mk(ITEMS[k][3],only),mat);m.castShadow=true;return m};
+W.sitting=()=>act&&{k:act.p.k,m:act.u.m};
+W.use=p=>{
+  const u=p&&placed.includes(p)&&!deco&&!closeUp&&useOf(p.k);if(!u)return false;W.up(true);target=goal=null;
+  const c=Math.cos(p.r*Math.PI/2),s=Math.sin(p.r*Math.PI/2),far=([x,,z])=>Math.hypot(p.x+x*c+z*s-pos.x,p.z-x*s+z*c-pos.z),seat=[...u.at].sort((a,b)=>far(a)-far(b))[0];
+  act={p,u,seat,t:0,h:p.r*Math.PI/2+(u.front==='x'?Math.PI/2:0),up:0,f:hero.position.clone(),fq:hero.quaternion.clone(),fs:hero.scale.x,out:pos.clone(),parts:null,g:new THREE.Group()};
+  if(u.m==='drive'){act.parts=[part(p.k)];pos.set(p.x,0,p.z)}
+  else if(u.wheel)act.parts=[part(p.k,n=>n<4),part(p.k,n=>n>3&&n<15),...Array.from({length:8},(_,i)=>part(p.k,n=>n>14&&(n-15>>1)===i))];
+  else if(u.mv)act.parts=u.mv.from?[part(p.k,n=>n<u.mv.from),part(p.k,n=>n>=u.mv.from)]:[part(p.k)];
+  if(act.parts){act.g.add(...act.parts);scene.add(act.g);W.setPlaced(placed)}
+  W.on.use?.(p.k,u.m);return true;
+};
+W.up=quiet=>{
+  goal=null;if(!act)return;const a=act;act=null;zz.forEach(m=>m.visible=false);if(a.parts){scene.remove(a.g);a.parts.forEach(m=>m.geometry.dispose());if(placed.includes(a.p))W.setPlaced(placed)}
+  if(a.u.m!=='drive'){pos.copy(a.out);if(a.exit&&free(a.exit.x,a.exit.z,.22))pos.copy(a.exit)}else hd=a.h;
+  target=goal=null;hero.scale.setScalar(1.05);drop=quiet?null:{f:hero.position.clone(),t:0};W.on.up?.(a.p.k,a.u.m,quiet);
+};
+const smooth=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+function pose(n,t,moving){
+  const w=Math.sin(tm*2)*.04;legs.forEach((l,i)=>{const s=i?1:-1;
+    if(n==='sit')l.rotation.set(-1.42+Math.sin(tm*2.6+i*2)*.1,0,s*.08);else if(n==='strad')l.rotation.set(-.35,0,s*.85);else if(n==='hang')l.rotation.set(Math.sin(tm*4+i*3)*.35,0,s*.1);else l.rotation.set(0,0,s*.06);
+    const a=arms[i];if(n==='sit')a.rotation.set(-.7,0,s*.3);else if(n==='strad')a.rotation.set(-1.2+w,0,s*.12);else if(n==='hang'||n==='jump')a.rotation.set(0,0,s*2.85);else a.rotation.set(0,0,s*(n==='lie'?.35:.5))});
+  if(cheer>0&&n!=='lie')arms.forEach((a,i)=>a.rotation.set(0,0,i?2.6:-2.6));
+  heroBody.position.y=n==='lie'?0:Math.sin(tm*2.2)*.012;heroBody.rotation.z=moving?Math.sin(tm*9)*.02:0;
+}
+function using(dt,moving){
+  const a=act,u=a.u,p=a.p,t=a.t+=dt,[sx,sy,sz,sr=0]=a.seat,T=new V3(sx,sy,sz),q=qa('y',sr),k=1.05*(u.k||1);let ps=u.pose||(u.m==='lie'?'lie':'sit');
+  const P=new V3(p.x,0,p.z),B=qa('y',p.r*Math.PI/2);
+  if(u.m==='drive'){
+    const sea=!indoor&&u.sea&&!land(pos.x,pos.z,.2),high=u.fly?(indoor?1.1:3.3)*smooth(Math.min(1,Math.max(0,t-.5)/1.6)):sea?-.42:0;a.up+=(high-a.up)*Math.min(1,dt*5);
+    const bob=u.fly||sea?Math.sin(tm*1.8)*.08:moving?Math.abs(Math.sin(tm*11))*.035:0;P.set(pos.x,a.up+bob,pos.z);B.copy(qa('y',a.h-(u.front==='x'?Math.PI/2:0)));
+    a.lean=mix(a.lean||0,moving?1:0,Math.min(1,dt*4));if(u.fly)B.premultiply(new Q().setFromAxisAngle(new V3(Math.cos(a.h),0,-Math.sin(a.h)),a.lean*.12));
+    const m=a.parts[0];m.position.set(0,u.lift||0,0);if(u.lay){m.rotation.x=Math.PI/2;m.position.set(0,.35,-.7)}
+    q.copy(qa('y',u.front==='x'?Math.PI/2:0));
+  }else if(u.wheel){
+    const w=t*.45,c=w-Math.PI/2;a.parts[1].position.set(0,1.8,0).sub(new V3(0,1.8,0).applyQuaternion(qa('z',w)));a.parts[1].quaternion.copy(qa('z',w));
+    for(let i=0;i<8;i++){const o=i*Math.PI/4;a.parts[i+2].position.set((Math.cos(o+w)-Math.cos(o))*1.35,(Math.sin(o+w)-Math.sin(o))*1.35,0)}T.set(Math.cos(c)*1.35,1.8+Math.sin(c)*1.35-.02,.02);
+  }else if(u.mv){
+    const v=u.mv,r=qa(v.ax,v.f(Math.max(0,t-.4))),pv=new V3(0,v.pv||0,0),m=a.parts[a.parts.length-1];m.quaternion.copy(r);m.position.copy(pv).sub(pv.clone().applyQuaternion(r));T.sub(pv).applyQuaternion(r).add(pv);q.premultiply(r);
+  }else if(u.jump){const j=Math.abs(Math.sin(Math.max(0,t-.45)*3));T.y+=j*1.5;ps=j>.15?'jump':'stand';if(u.jump&&Math.floor(Math.max(0,t-.45)*3/Math.PI)%4===3)q.multiply(qa('y',Math.max(0,t-.45)*6))}
+  else if(u.slide){
+    const e=Math.max(0,t-.9);if(e<=0)T.set(0,1.1,-.5);else{const w=Math.min(1,e*e*1.1);T.set(0,mix(1.08,.16,w),mix(-.35,.85,w))}ps=e>0&&e<1?'hang':'sit';
+    if(e>1.3){a.exit=new V3(0,0,1.35).applyQuaternion(B).add(P).setY(0);hd=p.r*Math.PI/2;return W.up()}
+  }
+  a.g.position.copy(P);a.g.quaternion.copy(B);
+  if(ps==='lie'){q.multiply(qa('x',-Math.PI/2));T.y+=.3}else if(ps==='sit'||ps==='strad')T.y-=.18*k;
+  T.applyQuaternion(B).add(P);q.premultiply(B);
+  const e=smooth(Math.min(1,t/.45));hero.position.lerpVectors(a.f,T,e);hero.position.y+=Math.sin(e*Math.PI)*.45;hero.quaternion.copy(a.fq).slerp(q,e);hero.scale.setScalar(mix(a.fs,k,e));pose(ps,t,moving);
+  zz.forEach((m,i)=>{const w=(tm*.45+i/3)%1;m.visible=ps==='lie'&&t>.8;if(m.visible){const h=hero.localToWorld(new V3(0,1.05,.45));m.position.set(h.x+.25+w*.5,h.y+.2+w*1.1,h.z);m.scale.setScalar(.22+w*.3);m.material.opacity=Math.sin(w*Math.PI)}});
+}
+const arrive=()=>{const p=goal;goal=target=null;const u=useOf(p.k);u.m==='sit'||u.m==='lie'?W.use(p):W.on.ask?.(p.k,()=>W.use(p))};
+
+/* D: 지금 타고 다니는 탈것. 하늘과 바다에서는 섬 밖으로도 조금 나갈 수 있습니다 */
+function free(x,z,r,D){if(!land(x,z,D&&!indoor&&(D.u.fly||D.u.sea)?-9:.3))return false;if(D?.u.fly)return true;if(!indoor&&Math.abs(x-HOUSE.x)<1.75+r&&Math.abs(z-HOUSE.z)<1.4+r)return false;return!placed.some(p=>{const s=ITEMS[p.k]?.[2];return s&&p!==D?.p&&!p.hide&&Math.hypot(x-p.x,z-p.z)<s+r})}
+function slide(p,dx,dz,r,D){if(free(p.x+dx,p.z+dz,r,D)){p.x+=dx;p.z+=dz;return true}const l=Math.hypot(dx,dz);for(const a of[.6,-.6,1.1,-1.1,1.55,-1.55]){const c=Math.cos(a),s=Math.sin(a),x=dx*c-dz*s,z=dx*s+dz*c;if(free(p.x+x,p.z+z,r,D)){p.x+=x;p.z+=z;return l>0}}return false}
 function tick(dt){
-  tm+=dt;
-  if(!free(pos.x,pos.z,.1)){for(let r=.3;r<R;r+=.3){let ok=false;for(let i=0;i<14;i++){const a=i/14*6.283+1.57,x=pos.x+Math.cos(a)*r,z=pos.z+Math.sin(a)*r;if(free(x,z,.25)){pos.x=x;pos.z=z;ok=true;break}}if(ok)break}}
+  tm+=dt;const D=act?.u.m==='drive'?act:null;
+  if(!free(pos.x,pos.z,.1,D)){for(let r=.3;r<R;r+=.3){let ok=false;for(let i=0;i<14;i++){const a=i/14*6.283+1.57,x=pos.x+Math.cos(a)*r,z=pos.z+Math.sin(a)*r;if(free(x,z,.25,D)){pos.x=x;pos.z=z;ok=true;break}}if(ok)break}}
   let walking=false;
-  if(target){const dx=target.x-pos.x,dz=target.z-pos.z,d=Math.hypot(dx,dz),v=Math.min(d,dt*(d>5?8.5:4.5));
-    if(d<.1||stuck>.5)target=null;else{const ox=pos.x,oz=pos.z;slide(pos,dx/d*v,dz/d*v,.22);walking=true;if(Math.hypot(target.x-pos.x,target.z-pos.z)>d-v*.25)stuck+=dt;else stuck=Math.max(0,stuck-dt);const a=Math.atan2(pos.x-ox,pos.z-oz);if(Math.hypot(pos.x-ox,pos.z-oz)>1e-4){let q=a-hero.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));hero.rotation.y+=q*Math.min(1,dt*12)}}}
+  if(goal&&Math.hypot(goal.x-pos.x,goal.z-pos.z)<reach(goal)+.5)arrive();
+  if(target){const dx=target.x-pos.x,dz=target.z-pos.z,d=Math.hypot(dx,dz),v=Math.min(d,dt*(D?D.u.fly?9:7.5:d>5?8.5:4.5));
+    if(d<.1||stuck>.5){target=null;if(goal){if(Math.hypot(goal.x-pos.x,goal.z-pos.z)<reach(goal)+2)arrive();else goal=null}}else{const ox=pos.x,oz=pos.z;slide(pos,dx/d*v,dz/d*v,D?.3:.22,D);walking=true;if(Math.hypot(target.x-pos.x,target.z-pos.z)>d-v*.25)stuck+=dt;else stuck=Math.max(0,stuck-dt);const a=Math.atan2(pos.x-ox,pos.z-oz);if(Math.hypot(pos.x-ox,pos.z-oz)>1e-4){let q=a-(D?D.h:hd);q=Math.atan2(Math.sin(q),Math.cos(q));if(D)D.h+=q*Math.min(1,dt*6);else hd+=q*Math.min(1,dt*12)}}}
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.3);marker.scale.setScalar(1.6-marker.material.opacity*.6);
-  hero.position.copy(pos);
-  if(heroBody){walkT+=dt*(walking?11:0);const s=walking?Math.sin(walkT):0;legs[0].rotation.x=s*.8;legs[1].rotation.x=-s*.8;cheer=Math.max(0,cheer-dt);
+  if(act&&heroBody){cheer=Math.max(0,cheer-dt);using(dt,walking)}
+  else hero.rotation.set(0,hd,0),hero.position.copy(pos);
+  if(heroBody&&!act){legs.forEach(l=>l.rotation.set(0,0,0));walkT+=dt*(walking?11:0);const s=walking?Math.sin(walkT):0;legs[0].rotation.x=s*.8;legs[1].rotation.x=-s*.8;cheer=Math.max(0,cheer-dt);
     if(cheer>0){hero.position.y=Math.abs(Math.sin(cheer*7))*.45;arms[0].rotation.set(0,0,-2.6);arms[1].rotation.set(0,0,2.6)}else{arms[0].rotation.set(-s*.8,0,-.5);arms[1].rotation.set(s*.8,0,.5)}
-    heroBody.position.y=walking?Math.abs(Math.cos(walkT))*.05:Math.sin(tm*2.2)*.012;heroBody.rotation.z=walking?s*.04:0}
+    heroBody.position.y=walking?Math.abs(Math.cos(walkT))*.05:Math.sin(tm*2.2)*.012;heroBody.rotation.z=walking?s*.04:0;
+    if(drop){drop.t+=dt;const e=Math.min(1,drop.t/.35);if(e>=1)drop=null;else{const y=hero.position.y;hero.position.lerpVectors(drop.f,hero.position,smooth(e));hero.position.y+=Math.sin(e*Math.PI)*.3}}}
   if(!indoor)for(const f of friends){f.t+=dt;if(f.wait<=0&&wantDist<25&&f.g.position.distanceTo(pos)>26){f.g.position.copy(spot());f.to=null}const p=f.g.position,s=f.g.userData.s,h=f.g.userData.h;let hop=0;if(f.wait>0)f.wait-=dt;else{f.to??=spot();const dx=f.to.x-p.x,dz=f.to.z-p.z,d=Math.hypot(dx,dz),v=dt*1.1;if(d<.2||!slide(p,dx/d*v,dz/d*v,.3)||(f.lim=(f.lim||0)+dt)>9){f.to=null;f.lim=0;f.wait=2+Math.random()*5}hop=Math.abs(Math.sin(f.t*6))*.13}
     if(!free(p.x,p.z,.05))p.copy(spot());s.position.y=hop;const q=Math.sin(f.t*2.4)*.018;s.scale.set(h*(1-q),h*(1+q),1)}
   eggs.forEach((g,i)=>{g.userData.s.material.rotation=Math.sin(tm*9)*.09*Math.max(0,Math.sin(tm*1.4+i))});
   if(ghost){ghost.m.position.set(ghost.x,.12+Math.sin(tm*5)*.05,ghost.z);ghost.m.rotation.y=ghost.r*Math.PI/2}
   if(foam){const k=1+Math.sin(tm*1.1)*.012;foam.scale.set(k,1,k);foamM.opacity=.45+Math.sin(tm*1.1)*.2}water.material.map.offset.set(tm*.012,Math.sin(tm*.3)*.02);
   const d=closeUp?(innerWidth<innerHeight?6:4.3):wantDist;dist+=(d-dist)*Math.min(1,dt*5);if(goalYaw!==null){yaw+=(goalYaw-yaw)*Math.min(1,dt*6);if(Math.abs(goalYaw-yaw)<.01)goalYaw=null}
-  const f=ghost?new V3(ghost.x*.7+pos.x*.3,.6,ghost.z*.7+pos.z*.3):new V3(pos.x,closeUp?.82:.8,pos.z);if(indoor&&!closeUp)f.set(f.x*.35,.7,f.z*.35+1.1);look.lerp(f,Math.min(1,dt*5));
+  const f=ghost?new V3(ghost.x*.7+pos.x*.3,.6,ghost.z*.7+pos.z*.3):new V3(pos.x,closeUp?.82:.8,pos.z);if(D)f.y+=Math.max(0,D.up)*.85;if(indoor&&!closeUp)f.set(f.x*.35,.7,f.z*.35+1.1);look.lerp(f,Math.min(1,dt*5));
   const pitch=closeUp?.12:Math.min(.95,.3+(dist-6)*.026);cam.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*dist,look.y+Math.sin(pitch)*dist,look.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(look);
   cur=cur.map((v,i)=>v+(inset[i]-v)*Math.min(1,dt*7));cam.setViewOffset(innerWidth,innerHeight,cur[0]/2,cur[1]/2,innerWidth,innerHeight);
   for(const g of walls)g.visible=(cam.position.x-g.position.x)*g.userData.n[0]+(cam.position.z-g.position.z)*g.userData.n[1]>0;
@@ -344,7 +409,9 @@ function input(el){
   function tap(e){
     if(closeUp)return;const r=cast(e),g=gnd(e);
     if(ghost){if(g)moveGhost(g.x,g.z);return}
+    const D=act?.u.m==='drive';
     if(deco){const h=r.intersectObjects(placedG)[0];if(h)return W.on.pick?.(h.object.userData.ix[h.instanceId])}
+    else if(D);
     else if(indoor){if(r.intersectObjects(exits)[0]||g&&g.z>RD+.1&&Math.abs(g.x)<1.5)return W.on.exit?.()}
     else{
       const eg=r.intersectObjects(eggs.map(x=>x.userData.s))[0];if(eg)return W.on.egg?.(eggs.findIndex(x=>x.userData.s===eg.object));
@@ -352,8 +419,14 @@ function input(el){
       const ho=r.intersectObject(house)[0];if(ho&&!r.intersectObjects(placedG).some(h=>h.distance<ho.distance))return W.on.house?.();
     }
     if(g&&indoor){g.x=Math.max(-RW+.4,Math.min(RW-.4,g.x));g.z=Math.max(-RD+.4,Math.min(RD-.4,g.z))}
-    else if(g){const l=Math.hypot(g.x,g.z),m=edge(Math.atan2(g.z,g.x))-.5;if(l>m){g.x*=m/l;g.z*=m/l}}
-    if(g){target=g;stuck=0;marker.position.set(g.x,.04,g.z);marker.material.opacity=.95}
+    else if(g){const l=Math.hypot(g.x,g.z),m=edge(Math.atan2(g.z,g.x))+(D&&(act.u.fly||act.u.sea)?8.5:-.5);if(l>m){g.x*=m/l;g.z*=m/l}}
+    if(!deco&&!D){
+      /* 앉거나 탈 수 있는 물건을 누르면 그 앞까지 걸어갑니다 */
+      const h=r.intersectObjects(placedG)[0];let p=h&&placed[h.object.userData.ix[h.instanceId]];if(act){const same=p===act.p||!p&&act.parts&&g&&Math.hypot(g.x-act.p.x,g.z-act.p.z)<reach(act.p)+.3;W.up();if(same)return}
+      if(!(p&&useOf(p.k)))p=g&&placed.find(p=>useOf(p.k)&&Math.hypot(g.x-p.x,g.z-p.z)<reach(p));
+      if(p){goal=p;target=new V3(p.x,0,p.z);stuck=0;marker.position.set(p.x,.04,p.z);marker.material.opacity=.95;return}goal=null;
+    }
+    if(g){if(!deco)W.on.walk?.();target=g;stuck=0;marker.position.set(g.x,.04,g.z);marker.material.opacity=.95}
   }
 }
-}else for(const f of['init','setHero','setIsland','setPlaced','setFriends','setEggs','ghost','turn','deco','closet','inset','cheer','visit','home','enter','style'])W[f]=()=>{};
+}else for(const f of['init','setHero','setIsland','setPlaced','setFriends','setEggs','ghost','turn','deco','closet','inset','cheer','visit','home','enter','style','use','up','sitting'])W[f]=()=>{};

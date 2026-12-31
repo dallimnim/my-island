@@ -231,3 +231,26 @@ it('dragon','아기 용 동상','season',1500,1,.4,M=>{const c='#e8705a';M.b(.85
 it('totem','동물 토템','season',700,1,.3,M=>{[['#c98f58',0],['#7cc77f',.52],['#8bc6e8',1.04]].forEach(([c,y],i)=>{M.c(.28,.3,.5,c,0,y,0);eyes(M,.11,y+.3,.27,.045);M.c(0,.06,.12,sun,0,y+.12,.33,{rx:H})});for(const s of[-1,1])M.s(.3,red,s*.42,1.3,-.03,{sy:.45,sz:.2,rz:s*.35})});
 KEYS.splice(0,KEYS.length,...new Set(KEYS));
 }
+
+/* 앉고 눕고 타는 물건. 물건 번호 또는 '_' 앞의 이름으로 찾습니다.
+   m: sit 앉기, lie 눕기, play 놀이기구, drive 타고 다니기 (play와 drive는 탈지 먼저 물어봅니다)
+   at: 자리 [x, 앉는 높이, z, 보는 방향]. lie는 발이 놓이는 자리. front: 물건의 앞쪽이 x방향인지
+   mv: 함께 움직이는 부분 (ax 축, pv 축의 높이, from 몇 번째 도형부터, f 각도), k: 탔을 때 주인공 크기 */
+const USE=(()=>{
+  const H=Math.PI/2,sit=(...at)=>({m:'sit',at}),lie=(...at)=>({m:'lie',at}),drive=(x,y,o)=>({m:'drive',at:[[x,y,0]],front:'x',...o}),play=(at,o)=>({m:'play',at:[at],...o}),grow=t=>Math.min(1,t/1.5);
+  const swing=play([0,.54,.02],{mv:{ax:'x',pv:1.68,from:5,f:t=>Math.sin(t*2.3)*.6*grow(t)}}),slide=play([0,1.1,-.5],{slide:1}),bed=lie([0,.66,.85]),car=drive(-.08,.42,{pose:'sit'});
+  return{
+    chair:sit([0,.55,.04]),bench:sit([-.24,.38,.05],[.24,.38,.05]),bluebench:sit([-.24,.38,.05],[.24,.38,.05]),stump:sit([0,.38,.02]),log:sit([0,.5,.06],[-.55,.5,.06],[.55,.5,.06]),
+    sofa:sit([-.34,.6,.16],[.34,.6,.16]),beanbag:sit([0,.46,.1]),bean:sit([0,.46,.1]),toilet:sit([0,.47,.08]),cloudseat:sit([0,1.02,.08]),table:sit([-.75,.38,0,H],[.75,.38,0,-H]),
+    rocking:{...sit([0,.54,.04]),mv:{ax:'x',f:t=>Math.sin(t*2.4)*.15*grow(t)}},bathtub:sit([-.35,.36,0,H]),pool:sit([0,.2,-.1]),
+    bed,princess:lie([0,.68,.85]),carbed:lie([0,.68,.85]),bunk:lie([0,1.58,.85]),parasol:lie([.45,.26,1.1]),hammock:{...lie([.85,.42,0,H]),mv:{ax:'x',pv:.9,from:2,f:t=>Math.sin(t*1.6)*.12*grow(t)}},
+    swing,pinkswing:swing,slide,blueslide:slide,
+    seesaw:play([-.72,.42,0,H],{mv:{ax:'z',pv:.4,from:1,f:t=>-.16+.16*Math.cos(t*2.2)}}),
+    trampoline:play([0,.44,0],{jump:1,pose:'stand'}),
+    rockhorse:play([-.02,.75,0,H],{pose:'strad',mv:{ax:'z',f:t=>Math.sin(t*3)*.18*grow(t)}}),springduck:play([-.05,.82,0,H],{pose:'strad',mv:{ax:'z',pv:.06,f:t=>Math.sin(t*5)*.2*grow(t)}}),
+    carousel:play([.95,1,-.1],{pose:'strad',k:.7,mv:{ax:'y',f:t=>-t*.7}}),ferris:play([0,.43,.02],{wheel:1,k:.5}),
+    car,police:car,bus:drive(0,.75),firetruck:drive(-.35,1.03),tractor:drive(-.35,1.24),loco:drive(-.1,1.12,{pose:'strad'}),sleigh:drive(-.1,1),
+    plane:drive(-.1,.94,{fly:1,pose:'strad'}),heli:drive(.2,0,{fly:1,pose:'hang',lift:1.75}),ufo:drive(0,1.13,{fly:1}),hotair:drive(0,.16,{fly:1,pose:'stand',k:.5}),rocket:drive(0,.6,{fly:1,pose:'strad',lay:1,front:'z'}),
+    submarine:drive(-.5,.98,{sea:1,pose:'strad'}),boat:{m:'drive',at:[[0,.5,.5]],sea:1},sailboat:{m:'drive',at:[[0,.5,.55]],sea:1}
+  };
+})();
