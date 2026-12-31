@@ -92,7 +92,7 @@ CLOUD.setLetters=async(uid,change)=>{
 CLOUD.island=async uid=>{const d=await read('islands/'+uid,await auth());return d&&{data:d.fields.data.stringValue,rev:d.updateTime}};
 CLOUD.kids=async()=>{
   const t=await auth(),q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'members'}],where:{fieldFilter:{field:{fieldPath:'admin'},op:'EQUAL',value:{stringValue:CLOUD.user.uid}}}}})});
-  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true})]);return k}));
+  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true}),CLOUD.play(k.uid).then(p=>k.play=p,()=>{})]);return k}));
 };
 const join=async(id,r)=>{
   const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
@@ -109,6 +109,14 @@ CLOUD.kidPw=async(k,pw)=>{
   if(!m)throw fail('OLD_KEY');const h=await hard(k.id,pw);await link(m,k.id,l.fields.email.stringValue,[h,old]);await shift(k.id,m,h);
 };
 CLOUD.dropKid=async uid=>{const t=await auth();try{await call(`${DOCS}/mail/${uid}`,{method:'DELETE',headers:bear(t)})}catch(e){console.warn(e.code)}return call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(t)})};
+/* 친구에게 보여 주는 섬: shows/{아이디에서 만든 주소}. 꾸민 모습만 있고, 그 아이디로 로그인한 사람만 쓸 수 있습니다 */
+const showOf=id=>'shows/'+mail(id).split('@')[0];
+CLOUD.show=async data=>write(showOf(CLOUD.user.id),{data},await auth());
+CLOUD.hide=async()=>call(`${DOCS}/${showOf(CLOUD.user.id)}`,{method:'DELETE',headers:bear(await auth())});
+CLOUD.friend=async id=>{const d=await read(showOf(id),await auth());return d&&dec(d).data};
+/* 오늘 앱을 쓴 시간(초): plays/{아이 uid} */
+CLOUD.play=async uid=>{const d=await read('plays/'+uid,await auth());return d&&dec(d)};
+CLOUD.setPlay=async(d,s)=>write('plays/'+CLOUD.user.uid,{d,s},await auth());
 const doc=()=>`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents/islands/${CLOUD.user.uid}`;
 /* 저장된 섬: {data, rev} 또는 없으면 null */
 CLOUD.get=async()=>{
