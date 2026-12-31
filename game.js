@@ -8,7 +8,7 @@ const today=()=>key(new Date()),plus=(k,n)=>{const d=D8(k);d.setDate(d.getDate()
 const sunday=k=>plus(k,(7-wd(k))%7),gap=(a,b)=>Math.round((D8(b)-D8(a))/864e5);
 
 /* 바꿔도 되는 숫자들 */
-const MAXG=5,PAY=100,BONUS=100,START_COINS=0,ALLG=20,BASE_R=27,GROW_EVERY=10,GROW_BY=.9,MAX_R=45,MONTH_DAYS=12,KID_AT=5,CAPTAIN_AT=15,MAX_PLACED=1200,EGG_DAYS=3; /* EGG_DAYS: at least this many mission days in a week for an egg */
+const MAXG=10,PAY=100,BONUS=100,START_COINS=0,ALLG=20,BASE_R=27,GROW_EVERY=10,GROW_BY=.9,MAX_R=45,MONTH_DAYS=12,KID_AT=5,CAPTAIN_AT=15,MAX_PLACED=1200,EGG_DAYS=3; /* EGG_DAYS: at least this many mission days in a week for an egg */
 const SP=['초록공룡','치즈냥','구름토끼','꼬마용','얼음펭귄','노을여우','꿀곰','별유니콘','숲부엉이','연못개구리','해님사자','바다용'];
 const STAGE=['알','아기','어린이','탐험대장'];
 const PRE=[['📚','책 읽기 20분'],['✏️','문제집 2쪽'],['🏃','줄넘기 100개'],['🧹','내 방 정리'],['🎹','악기 연습 20분'],['🔤','영어 듣기 15분'],['📝','일기 쓰기'],['🛏️','이불 개기'],['🍽️','식사 정리 돕기'],['😴','10시 전에 잠자기']];
