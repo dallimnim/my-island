@@ -25,7 +25,8 @@ function clean(o){
   for(const r of Object.values(o.days)){if(!Array.isArray(r.list)||!Array.isArray(r.done))throw Error('day');r.got??={}}
   const look={...NEWLOOK};for(const k in look)if(LOOK[k]&&LOOK[k][o.look?.[k]]!==undefined)look[k]=o.look[k];
   const bag={};for(const k in o.bag||{})if(ITEMS[k]&&o.bag[k]>0)bag[k]=Math.floor(o.bag[k]);
-  const items=l=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r})=>({k,x,z,r:(r|0)%4})),placed=items(o.placed),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
+  /* in: 건물 안쪽. 섬에 놓은 건물에만 있습니다 */
+  const items=(l,deep)=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r,in:n})=>({k,x,z,r:(r|0)%4,...(deep&&insideOf(k)&&Array.isArray(n?.placed)?{in:{wall:ROOM.wall[n.wall]?n.wall:0,floor:ROOM.floor[n.floor]?n.floor:0,placed:items(n.placed)}}:{})})),placed=items(o.placed,true),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
   /* 처음에는 벽지와 바닥을 두 가지씩만 가집니다. 전부터 쓰고 있던 것은 그대로 가집니다 */
   const own={};for(const k in PAPER)own[k]=PAPER[k].map((_,i)=>i).filter(i=>!PAPER[k][i]||rm[k]===i||(Array.isArray(o.own?.[k])&&o.own[k].includes(i)));
   const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{}};
@@ -137,11 +138,15 @@ let pinDo=null;const pinKey=()=>skey()+':pin',pinTry=()=>{try{return JSON.parse(
 function pinAsk(name,f){pinDo=f;ask(`<h2>부모님이나 선생님께 보여 주세요</h2><div class="note"><b>${esc(name)}</b></div><label for="pin">확인 비밀번호 (숫자 4자리)</label><input type="text" id="pin" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"><p class="err" id="err" role="alert"></p><div class="row"><button class="main" data-a="pinOk">확인</button><button data-a="close">취소</button></div>`,true);$('#pin').focus()}
 
 /* ---------- 섬에 반영 ---------- */
-let lastR=0,inRoom=false;const cur=()=>inRoom?S.room.placed:S.placed;
-function go(v){
+let lastR=0,inRoom=false;
+/* bld: 들어가 있는 건물(놓인 물건). 내 방이나 섬에 있으면 null */
+let bld=null;const roomNow=()=>bld?bld.in:S.room,cur=()=>inRoom?roomNow().placed:S.placed,openAir=()=>!!bld&&insideOf(bld.k).kind==='park';
+const paperRoom=()=>openAir()?S.room:roomNow(),place=(no='내 방')=>bld?ITEMS[bld.k][0]:no;
+function go(v,b=null){
   if(v===inRoom||v&&locked())return;const f=$('#fade');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),260);
   sheet='';$('#sheet').hidden=true;$('#bubble').hidden=true;bub=-1;if(decoOn){settle();decoOn=false;$('#deco').hidden=true;W.deco(false)}
-  inRoom=v;BGM.play(v?'room':'isle');W.enter(v,S.room.wall,S.room.floor);W.setPlaced(cur());tune(v?[523,659]:[659,523]);inset();hud();if(v)learn('room');
+  const from=bld;bld=v?b:null;if(bld)bld.in??=room0();
+  inRoom=v;BGM.play(v&&!openAir()?'room':'isle');W.enter(v,roomNow().wall,roomNow().floor,bld&&insideOf(bld.k),from);W.setPlaced(cur());tune(v?[523,659]:[659,523]);inset();hud();if(v&&!bld)learn('room');
 }
 function sync(){const r=radius();if(r!==lastR){if(lastR&&r>lastR)setTimeout(()=>toast('섬이 더 넓어졌어요!'),600);lastR=r;W.setIsland(r)}W.setPlaced(cur());W.setFriends(S.friends.map(f=>({...f,stage:grown(f)})));W.setEggs(S.eggs)}
 const pic=(st,sp,sh,c='')=>`<img src="${ART[st+'-'+sp]}" alt="" class="${sh?'gold ':''}${c}">`;
@@ -178,7 +183,7 @@ const learnBox=()=>{
 
 /* ---------- 친구 섬 놀러 가기 ----------
    친구에게는 꾸민 모습만 보여 줍니다. 목표, 기록, 코인, 편지는 넣지 않습니다 */
-const snap=()=>({v:2,land:3,kid:S.kid,isle:S.isle,look:S.look,goals:[],eggs:[],days:{},start:today().slice(0,4)+'-01-01',placed:S.placed.map(({k,x,z,r})=>({k,x,z,r})),room:{wall:S.room.wall,floor:S.room.floor,placed:S.room.placed.map(({k,x,z,r})=>({k,x,z,r}))},friends:S.friends.map(f=>({sp:f.sp,shiny:!!f.shiny,name:f.name,born:f.born,st:grown(f)})),showR:radius()});
+const snap=()=>({v:2,land:3,kid:S.kid,isle:S.isle,look:S.look,goals:[],eggs:[],days:{},start:today().slice(0,4)+'-01-01',placed:S.placed.map(({k,x,z,r,in:n})=>({k,x,z,r,...(n?{in:{wall:n.wall,floor:n.floor,placed:n.placed.map(({k,x,z,r})=>({k,x,z,r}))}}:{})})),room:{wall:S.room.wall,floor:S.room.floor,placed:S.room.placed.map(({k,x,z,r})=>({k,x,z,r}))},friends:S.friends.map(f=>({sp:f.sp,shiny:!!f.shiny,name:f.name,born:f.born,st:grown(f)})),showR:radius()});
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'.'+h};
 async function publish(){
   if(!CLOUD.user||isBoss()||watch||first)return;const on=RULE.visit&&S.show!==false,d=on?JSON.stringify(snap()):'',k=skey()+':show',h=hash(d);if(localStorage.getItem(k)===h)return;
@@ -197,7 +202,7 @@ async function palGo(v){
   going=true;er('섬을 찾고 있어요.');
   try{
     const raw=await CLOUD.friend(id);if(!raw)return er('섬을 찾지 못했어요. 아이디가 맞는지, 친구가 요즘 앱에 들어왔는지 확인해 주세요.');
-    const o=clean(JSON.parse(raw));o.kid=String(o.kid||id).slice(0,10);o.showR=Math.min(MAX_R,Math.max(BASE_R,+o.showR||BASE_R));o.placed=o.placed.slice(0,MAX_PLACED);o.room.placed=o.room.placed.slice(0,MAX_PLACED);o.friends=o.friends.slice(0,100).map(f=>({sp:f.sp,shiny:!!f.shiny,name:String(f.name||SP[f.sp]).slice(0,10),born:today(),st:[1,2,3].includes(f.st)?f.st:1}));o.eggs=[];
+    const o=clean(JSON.parse(raw));o.kid=String(o.kid||id).slice(0,10);o.showR=Math.min(MAX_R,Math.max(BASE_R,+o.showR||BASE_R));o.placed=o.placed.slice(0,MAX_PLACED);for(const p of o.placed)if(p.in)p.in.placed=p.in.placed.slice(0,MAX_PLACED);o.room.placed=o.room.placed.slice(0,MAX_PLACED);o.friends=o.friends.slice(0,100).map(f=>({sp:f.sp,shiny:!!f.shiny,name:String(f.name||SP[f.sp]).slice(0,10),born:today(),st:[1,2,3].includes(f.st)?f.st:1}));o.eggs=[];
     S.pals=[{id,name:o.kid},...(Array.isArray(S.pals)?S.pals:[]).filter(p=>p.id!==id)].slice(0,12);save();clearTimeout(pushT);await push();if(locked()||!CLOUD.user||D.open)return er('');
     go(false);open('');W.up(true);const {sound,music}=S;watch={friend:true,id,name:o.kid};first=true;S=Object.assign(o,{sound,music});lastR=0;W.setHero(S.look);sync();W.enter(false);hud();tune([523,659,784]);toast(`${o.kid}의 섬에 놀러 왔어요!`);
   }catch(e){console.warn(e.code||e);er(WHY[e.code]||'지금은 갈 수 없어요. 조금 뒤에 다시 해 주세요.')}finally{going=false}
@@ -232,11 +237,11 @@ setInterval(playTick,5000);
 const dayCell=([k,r],btn)=>{const c=full(r)?'ok':r.done.length?'part':'',t=full(r)?'★':r.list.length?(k>today()?'·':r.done.length+'/'+r.list.length):'쉼',cls=`day ${c} ${k===today()?'now':''} ${btn&&k===sel?'sel':''}`;return btn?`<button class="${cls}" data-a="day" data-v="${k}" ${canTouch(k)?'':'disabled'}>${DAY[wd(k)]}<i>${t}</i></button>`:`<div class="${cls}">${DAY[wd(k)]}<i>${t}</i></div>`};
 function hud(){
   timeBox();const go=$('#visit');go.hidden=!!watch||first||locked()||!$('#home').hidden||isBoss()||!RULE.visit;go.setAttribute('aria-pressed',sheet==='visit');document.body.classList.toggle('two',$('#time').hidden!==go.hidden);document.body.classList.toggle('three',!$('#time').hidden&&!go.hidden);
-  if(watch?.friend){$('#dock').hidden=$('#mail').hidden=true;document.body.classList.remove('open');$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?'방':'섬'}</b></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><button class="main" data-a="goHome">내 섬으로</button></div>`;return}
+  if(watch?.friend){$('#dock').hidden=$('#mail').hidden=true;document.body.classList.remove('open');$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?place('방'):'섬'}</b></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><button class="main" data-a="goHome">내 섬으로</button></div>`;return}
   const n=unread().length+(S.mail.tut?0:1);$('#mail').hidden=!!watch||first||!$('#home').hidden;$('#mail').setAttribute('aria-pressed',sheet==='mail');$('#mail').setAttribute('aria-label',n?`편지함, 새 편지 ${n}통`:'편지함');$('#mail span').textContent=n||'';
-  if(watch){$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?'방':'섬'}</b><span class="money">${coin(S.coins)}</span></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><a class="btn" href="./">관리자 페이지로</a></div>`;return}
+  if(watch){$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?place('방'):'섬'}</b><span class="money">${coin(S.coins)}</span></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><a class="btn" href="./">관리자 페이지로</a></div>`;return}
   if(first||!$('#home').hidden)return;const r=rec(today()),left=r.list.filter(g=>!r.done.includes(g.id)).length,w=weekInfo();
-  $('#hud').hidden=decoOn||sheet==='closet';$('#hud').innerHTML=`<div class="where"><b>${inRoom?'내 방':esc(S.isle)}</b><span class="money" aria-label="코인 ${S.coins}">${coin(S.coins)}</span><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'내 방 가기'}</button></div><div class="week" aria-label="이번 주 미션">${w.days.map(d=>dayCell(d)).join('')}</div>`;
+  $('#hud').hidden=decoOn||sheet==='closet';$('#hud').innerHTML=`<div class="where"><b>${inRoom?place():esc(S.isle)}</b><span class="money" aria-label="코인 ${S.coins}">${coin(S.coins)}</span>${bld?'<button data-a="open" data-v="deco">꾸미기</button>':''}<button data-a="${inRoom?'leave':'enter'}">${bld?'나가기':inRoom?'밖으로 나가기':'내 방 가기'}</button></div><div class="week" aria-label="이번 주 미션">${w.days.map(d=>dayCell(d)).join('')}</div>`;
   $('#dock').hidden=decoOn||locked();document.body.classList.toggle('open',!!sheet);
   $('#dock').innerHTML=[['mission','<img src="img/i-4.png" alt="">','미션',left||''],['shop',thumb('shopstall'),'상점',Object.values(S.bag).reduce((a,b)=>a+b,0)||''],['closet',`<img src="${W.face||'img/i-8.png'}" alt="">`,'옷장',''],['friends',S.friends.length?pic(grown(S.friends[0]),S.friends[0].sp,S.friends[0].shiny):'<img src="img/i-0.png" alt="">','친구',S.eggs.length||''],['log','<img src="img/i-3.png" alt="">','기록','']].map(([k,i,n,b])=>`<button data-a="open" data-v="${k}" aria-pressed="${sheet===k}">${i}${n}${b?`<span class="badge">${b}</span>`:''}</button>`).join('');
 }
@@ -262,7 +267,7 @@ shop(){
   return head('상점')+`<div class="top"><span class="money" style="font-size:24px">${coin(S.coins)}</span><button data-a="open" data-v="deco">놓은 물건 옮기기</button></div>
   <div class="cats"><button data-a="cat" data-v="bag" aria-pressed="${shopCat==='bag'}">내 가방 ${own.reduce((a,[,n])=>a+n,0)}</button>${Object.entries(CATS).map(([c,n])=>`<button data-a="cat" data-v="${c}" aria-pressed="${shopCat===c}">${n}</button>`).join('')}</div>
   ${shopCat==='bag'?(own.length?`<div class="goods">${own.map(([k,n])=>`<button data-a="useBag" data-v="${k}">${lazy(k)}<span>${ITEMS[k][0]}</span>${n>1?`<span class="badge">${n}</span>`:''}<span class="pr">놓기</span></button>`).join('')}</div>`:'<div class="note">가방이 비었어요. 마음에 드는 물건을 사 볼까요?</div>')
-  :shopCat==='paper'?Object.keys(PAPER).map(k=>`<h3>${PNAME[k]}</h3><div class="goods">${ROOM[k].map((n,i)=>{const has=S.own[k].includes(i);return`<button data-a="${has?'hang':'paper'}" data-v="${k}:${i}" aria-pressed="${S.room[k]===i}">${paper(k,i)}<span>${n}</span><span class="pr ${!has&&PAPER[k][i]>S.coins?'far':''}">${S.room[k]===i?'쓰는 중':has?'바꾸기':coin(PAPER[k][i])}</span></button>`}).join('')}</div>`).join('')
+  :shopCat==='paper'?Object.keys(PAPER).map(k=>`<h3>${PNAME[k]}</h3><div class="goods">${ROOM[k].map((n,i)=>{const has=S.own[k].includes(i);return`<button data-a="${has?'hang':'paper'}" data-v="${k}:${i}" aria-pressed="${paperRoom()[k]===i}">${paper(k,i)}<span>${n}</span><span class="pr ${!has&&PAPER[k][i]>S.coins?'far':''}">${paperRoom()[k]===i?'쓰는 중':has?'바꾸기':coin(PAPER[k][i])}</span></button>`}).join('')}</div>`).join('')
   :`<div class="goods">${l.map(k=>`<button data-a="item" data-v="${k}">${lazy(k)}<span>${ITEMS[k][0]}</span><span class="pr ${SHOP[k][1]>S.coins?'far':''}">${coin(SHOP[k][1])}</span></button>`).join('')}</div>`}
   <p class="soft">물건은 모두 ${KEYS.length+Object.values(PAPER).flat().filter(Boolean).length}가지예요. 미션 하나를 하면 ${RULE.pay}코인${RULE.bonus?`, 하루 미션을 다 하면 ${RULE.bonus}코인을 더`:''} 받아요.</p>`},
 mission(){
@@ -304,11 +309,11 @@ function decoStart(k){if(locked())return;sheet='';$('#sheet').hidden=true;$('#bu
 function decoDraw(ok=true){
   const e=$('#deco');e.hidden=!decoOn;if(!decoOn)return;
   if(hold)e.innerHTML=`<div class="top"><h2>${ITEMS[hold.k][0]}</h2><span class="soft" id="okmsg">${ok?'바닥을 눌러 자리를 정해요':'여기에는 놓을 수 없어요'}</span></div><div class="row"><button class="main" id="put" data-a="put" ${ok?'':'disabled'}>여기에 놓기</button><button data-a="turn">돌리기</button><button data-a="stow">가방에 넣기</button></div>`;
-  else{const b=Object.entries(S.bag).filter(([,n])=>n>0);e.innerHTML=`<div class="top"><h2>${inRoom?'내 방 꾸미기':'섬 꾸미기'}</h2><div class="row"><button data-a="toShop">상점 가기</button><button class="main" data-a="decoEnd">다 했어요</button></div></div>${b.length?`<div class="bag">${b.map(([k,n])=>`<button data-a="bag" data-v="${k}">${thumb(k)}${ITEMS[k][0]}${n>1?`<span class="badge">${n}</span>`:''}</button>`).join('')}</div>`:'<p>가방이 비었어요. 상점에서 물건을 살 수 있어요.</p>'}${inRoom?styles('wall','벽지')+styles('floor','바닥'):''}<p class="soft">놓여 있는 물건을 누르면 옮기거나 가방에 넣을 수 있어요.</p>`}
+  else{const b=Object.entries(S.bag).filter(([,n])=>n>0);e.innerHTML=`<div class="top"><h2>${inRoom?place()+' 꾸미기':'섬 꾸미기'}</h2><div class="row"><button data-a="toShop">상점 가기</button><button class="main" data-a="decoEnd">다 했어요</button></div></div>${b.length?`<div class="bag">${b.map(([k,n])=>`<button data-a="bag" data-v="${k}">${thumb(k)}${ITEMS[k][0]}${n>1?`<span class="badge">${n}</span>`:''}</button>`).join('')}</div>`:'<p>가방이 비었어요. 상점에서 물건을 살 수 있어요.</p>'}${inRoom&&!openAir()?styles('wall','벽지')+styles('floor','바닥'):''}<p class="soft">놓여 있는 물건을 누르면 옮기거나 가방에 넣을 수 있어요.</p>`}
   inset();
 }
-const styles=(k,t)=>`<div class="styles"><span>${t}</span>${S.own[k].map(i=>`<button data-a="style" data-v="${k}:${i}" aria-pressed="${S.room[k]===i}">${ROOM[k][i]}</button>`).join('')}<button data-a="morePaper">+ 더 사기</button></div>`;
-function pickBag(k){if(!S.bag[k])return;if(cur().length>=MAX_PLACED)return toast('자리가 꽉 찼어요. 물건을 조금 치워 볼까요?');const n=W.near(k,-1);if(!n){toast('놓을 자리가 없어요. 물건을 조금 옮겨 볼까요?');return decoDraw()}hold={k,from:-1};W.ghost(k,n[0],n[1],0);decoDraw(true)}
+const styles=(k,t)=>`<div class="styles"><span>${t}</span>${S.own[k].map(i=>`<button data-a="style" data-v="${k}:${i}" aria-pressed="${roomNow()[k]===i}">${ROOM[k][i]}</button>`).join('')}<button data-a="morePaper">+ 더 사기</button></div>`;
+function pickBag(k){if(!S.bag[k])return;if(cur().length>=MAX_PLACED||bld&&S.placed.reduce((a,p)=>a+(p.in?.placed.length||0),0)>=5000)return toast('자리가 꽉 찼어요. 물건을 조금 치워 볼까요?');const n=W.near(k,-1);if(!n){toast('놓을 자리가 없어요. 물건을 조금 옮겨 볼까요?');return decoDraw()}hold={k,from:-1};W.ghost(k,n[0],n[1],0);decoDraw(true)}
 /* 앉기와 타기 */
 const seatBar=()=>{const s=W.sitting();$('#seat').hidden=!s;if(s)$('#seat').textContent=s.m==='sit'||s.m==='lie'?'일어나기':'내리기'};
 W.on.walk=()=>learn('walk');
@@ -316,7 +321,7 @@ W.on.ask=(k,yes)=>{if(D.open||decoOn)return;ride=yes;ask(`<h2>${esc(ITEMS[k][0])
 W.on.use=(k,m)=>{seatBar();tune(m==='lie'?[523,392]:m==='sit'?[494,587]:[523,659,784]);if(m==='drive')toast('가고 싶은 곳을 톡 누르면 타고 가요!');learn('use')};
 W.on.up=(k,m,quiet)=>{seatBar();if(m==='drive'&&!quiet)toast('재미있었어요! 탈것은 제자리로 돌아갔어요.')};
 let ride=null;
-W.on.house=()=>go(true);W.on.exit=()=>go(false);
+W.on.house=()=>go(true);W.on.inside=p=>{if(D.open||decoOn||!S.placed.includes(p))return;go(true,p);if(bld&&!bld.in.placed.length&&!watch)setTimeout(()=>toast(openAir()?'넓은 야구장이에요! 꾸미기를 눌러 물건을 놓아 보세요.':'안이 텅 비어 있어요. 꾸미기를 눌러 마음껏 꾸며 보세요!'),500)};W.on.exit=()=>go(false);
 W.on.pick=i=>{const p=cur()[i];if(!p||hold)return;hold={k:p.k,from:i};p.hide=true;W.setPlaced(cur());W.ghost(p.k,p.x,p.z,p.r,i);decoDraw(true)};
 W.on.ghost=ok=>{const b=$('#put');if(b&&b.disabled===ok){b.disabled=!ok;$('#okmsg').textContent=ok?'바닥을 눌러 자리를 정해요':'여기에는 놓을 수 없어요'}};
 const settle=()=>{hold=null;W.ghost(null);cur().forEach(p=>delete p.hide);W.setPlaced(cur());save();decoDraw()};
@@ -723,7 +728,7 @@ cat(v){shopCat=v;$('#sheet').scrollTop=0;open('shop')},
 useBag(v){decoStart(v)},
 item(k){
   const p=SHOP[k][1],need=p-S.coins;
-  ask(`<h2>${ITEMS[k][0]}</h2>${thumb(k,'big')}<h1>${coin(p)}</h1>${need>0?`<p>${need.toLocaleString('ko-KR')}코인이 모자라요. 미션을 ${Math.ceil(need/RULE.pay)}개 더 하면 살 수 있어요.</p>`:`<p>사고 나면 ${(S.coins-p).toLocaleString('ko-KR')}코인이 남아요.</p>`}<div class="row">${need>0?'<button class="main" data-a="goMission">미션 보기</button>':`<button class="main" data-a="buy" data-v="${k}">사서 놓기</button>`}<button data-a="close">더 볼래요</button></div>`);
+  ask(`<h2>${ITEMS[k][0]}</h2>${thumb(k,'big')}${insideOf(k)?'<p>섬에 놓고 톡 누르면 안에 들어가 꾸밀 수 있어요!</p>':''}<h1>${coin(p)}</h1>${need>0?`<p>${need.toLocaleString('ko-KR')}코인이 모자라요. 미션을 ${Math.ceil(need/RULE.pay)}개 더 하면 살 수 있어요.</p>`:`<p>사고 나면 ${(S.coins-p).toLocaleString('ko-KR')}코인이 남아요.</p>`}<div class="row">${need>0?'<button class="main" data-a="goMission">미션 보기</button>':`<button class="main" data-a="buy" data-v="${k}">사서 놓기</button>`}<button data-a="close">더 볼래요</button></div>`);
 },
 goMission(){after=()=>open('mission');close()},
 buy(k){
@@ -739,8 +744,8 @@ paper(v){
   ask(`<h2>${ROOM[k][i]} ${PNAME[k]}</h2>${paper(k,i,'big')}<h1>${coin(p)}</h1>${need>0?`<p>${need.toLocaleString('ko-KR')}코인이 모자라요. 미션을 ${Math.ceil(need/RULE.pay)}개 더 하면 살 수 있어요.</p>`:`<p>사고 나면 ${(S.coins-p).toLocaleString('ko-KR')}코인이 남아요.</p>`}<div class="row">${need>0?'<button class="main" data-a="goMission">미션 보기</button>':`<button class="main" data-a="buyPaper" data-v="${v}">사서 바꾸기</button>`}<button data-a="close">더 볼래요</button></div>`);
 },
 buyPaper(v){const[k,i]=v.split(':'),p=PAPER[k][i];if(S.coins<p||!D.open||S.own[k].includes(+i))return;S.coins-=p;S.own[k].push(+i);tune([784,988,1319]);close();learn('buy');ACT.hang(v)},
-hang(v){const[k,i]=v.split(':');if(!S.own[k].includes(+i))return;S.room[k]=+i;save();if(inRoom)W.style(S.room.wall,S.room.floor);else toast(`내 방 ${PNAME[k]==='벽지'?'벽지를':'바닥을'} 바꿨어요!`);open('shop')},
-style(v){const[k,i]=v.split(':');if(!S.own[k].includes(+i))return;S.room[k]=+i;save();W.style(S.room.wall,S.room.floor);const y=[...document.querySelectorAll('.styles')].map(e=>e.scrollLeft);decoDraw();document.querySelectorAll('.styles').forEach((e,j)=>e.scrollLeft=y[j])},
+hang(v){const[k,i]=v.split(':');if(!S.own[k].includes(+i))return;const rm=paperRoom();rm[k]=+i;save();if(inRoom&&rm===roomNow())W.style(rm.wall,rm.floor);else toast(`내 방 ${PNAME[k]==='벽지'?'벽지를':'바닥을'} 바꿨어요!`);open('shop')},
+style(v){const[k,i]=v.split(':');if(!S.own[k].includes(+i))return;const rm=roomNow();rm[k]=+i;save();W.style(rm.wall,rm.floor);const y=[...document.querySelectorAll('.styles')].map(e=>e.scrollLeft);decoDraw();document.querySelectorAll('.styles').forEach((e,j)=>e.scrollLeft=y[j])},
 visit(v){go(false);if(!wide())open('');W.visit(+v);W.on.friend(+v)},
 knock(v){knock(+v);if(sheet)open(sheet)},
 goEgg(){close();go(false);open('');W.home()},
@@ -748,7 +753,7 @@ nameF(){const f=S.friends[S.friends.length-1];f.name=$('#fname').value.trim()||S
 bag:pickBag,
 turn(){W.turn();tune([587])},
 put(){const g=W.got();if(!g||!g.ok)return;if(hold.from>=0)Object.assign(cur()[hold.from],{x:g.x,z:g.z,r:g.r});else{cur().push({k:g.k,x:g.x,z:g.z,r:g.r});if(!--S.bag[g.k])delete S.bag[g.k]}tune([523,784]);settle();learn('put')},
-stow(){if(hold.from>=0){cur().splice(hold.from,1);S.bag[hold.k]=(S.bag[hold.k]||0)+1}settle()},
+stow(){if(hold.from>=0){const[p]=cur().splice(hold.from,1);S.bag[hold.k]=(S.bag[hold.k]||0)+1;/* 건물을 치우면 안에 있던 물건도 가방으로 돌아옵니다 */if(p.in?.placed.length){for(const q of p.in.placed)S.bag[q.k]=(S.bag[q.k]||0)+1;toast(`안에 있던 물건 ${p.in.placed.length}개도 가방에 넣었어요.`)}}settle()},
 decoEnd(){decoOn=false;hold=null;W.deco(false);$('#deco').hidden=true;inset();hud();eggCheck()},
 cal(v){cal=Math.min(0,cal+ +v);open('log')},
 promise(){S.promise=$('#promise').value.trim();if(save())toast('약속을 저장했어요.')},

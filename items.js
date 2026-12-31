@@ -142,6 +142,14 @@ const house=(wall,roof)=>M=>{M.b(1.7,1.1,1.5,wall,0,0,0);const g=new THREE.Cylin
 [['r','빨간 지붕 집','#fff1d6',red],['b','파란 지붕 집','#ffffff',blue],['k','분홍 과자집','#ffe3c2','#f58aa8'],['g','초록 지붕 집','#f6ead0',green]].forEach(([i,n,a,b])=>it('house_'+i,n,'build',1000,2,.95,house(a,b)));
 it('cabin','통나무집','build',1100,2,.95,M=>{for(let i=0;i<6;i++){for(const z of[-.7,.7])M.c(.1,.1,1.8,i%2?wood:'#b57b48',0,-.8+i*.19,z,{rz:H});for(const x of[-.75,.75])M.c(.1,.1,1.6,i%2?'#b57b48':wood,x,-.7+i*.19,0,{rx:H})}for(const s of[-1,1])M.b(1.95,.12,1.15,dark,0,1.35,s*.42,{rx:s*.68});M.b(.45,.8,.1,dark,0,0,.78);M.b(.3,.8,.3,stone,.55,1.35,-.35)});
 it('palace','커다란 성','build',5000,4,1.8,M=>{const c='#f4eee6',r='#6f8fe0';M.b(2.6,1.5,2.2,c,0,0,0);for(let i=0;i<7;i++)M.b(.24,.22,.24,c,-1.2+i*.4,1.5,1);for(const x of[-1.4,1.4])for(const z of[-1.15,1.15]){M.c(.4,.44,2.2,c,x,0,z);M.c(0,.54,.95,r,x,2.2,z);M.b(.2,.32,.06,'#a8def0',x,1.4,z+.4)}M.c(.5,.55,3,c,0,0,-.2);M.c(0,.68,1.2,r,0,3,-.2);M.c(.015,.015,.4,gold,0,4.1,-.2);M.b(.32,.2,.03,red,.16,4.28,-.2);M.b(.75,.95,.1,wood,0,0,1.1);M.c(.375,.375,.1,wood,0,.9,1.1,{rx:H});for(const x of[-.75,.75])M.b(.3,.45,.06,'#a8def0',x,.75,1.1)});
+it('ballpark','야구장','build',3000,4,1.8,M=>{
+  M.c(1.95,1.95,.1,'#c9cfc6');M.c(1.5,1.5,.06,'#6cbf5f',0,.09,0);M.b(1.25,.03,1.25,'#d9a066',0,.15,.35,{ry:PI/4});M.b(.85,.03,.85,'#7ccb6b',0,.165,.35,{ry:PI/4});M.c(.13,.15,.04,'#d9a066',0,.18,.35);
+  for(const[x,z]of[[0,1.12],[.77,.35],[0,-.42],[-.77,.35]])M.b(.13,.03,.13,W1,x,.19,z,{ry:PI/4});
+  for(let i=0;i<20;i++){const a=PI/2+(i+2.5)/24*PI*2,c=Math.cos(a),s=Math.sin(a),o={ry:H-a};M.b(.46,.42,.16,'#3f7fc4',c*1.5,.08,s*1.5,o);M.b(.5,.66,.16,'#5a98d8',c*1.65,.08,s*1.65,o);M.b(.54,.95,.18,cream,c*1.82,.08,s*1.82,o);for(const[r,y]of[[1.5,.54],[1.65,.78]])M.raw(new THREE.SphereGeometry(.07,7,5),[red,sun,W1,orange,pink][(i*3+(r>1.6?1:0))%5],c*r,y,s*r)}
+  M.b(1.1,.62,.1,ink,0,1.05,-1.82);M.b(.98,.1,.04,sun,0,1.5,-1.75);for(let i=0;i<5;i++)M.b(.12,.16,.04,i%2?green:red,-.36+i*.18,1.2,-1.75);
+  for(const x of[-1.35,1.35])for(const z of[-1.2,.95]){M.c(.035,.05,2.1,steel,x,.1,z);M.b(.46,.28,.08,W1,x,2.1,z,{ry:Math.atan2(-x,-z)});M.b(.38,.2,.1,'#fff3b0',x,2.14,z,{ry:Math.atan2(-x,-z)})}
+  for(const x of[-.6,.6]){M.c(.02,.02,.5,steel,x*3,.95,.1);M.b(.02,.16,.28,x>0?blue:red,x*3,1.28,.25)}
+});
 it('shopstall','시장 가게','build',500,2,.8,M=>stall(M,red));
 function stall(M,c){M.b(1.7,.62,.7,wood,0,0,.1);M.b(1.8,.08,.82,pale,0,.62,.1);for(const x of[-.8,.8])for(const z of[-.35,.4])M.c(.04,.04,1.7,W1,x,0,z);for(let i=0;i<6;i++)M.b(.31,.07,1.15,i%2?W1:c,-.775+i*.31,1.68,.12,{rx:.25},.02);for(let i=0;i<6;i++)M.s(.155,i%2?W1:c,-.775+i*.31,1.54,.68,{sz:.4});for(const[x,f]of[[-.5,red],[0,orange],[.5,green]])for(let i=0;i<4;i++)M.s(.1,f,x+(i%2-.5)*.18,.79,.02+(i>1?.18:0))}
 
@@ -231,6 +239,10 @@ it('dragon','아기 용 동상','season',1500,1,.4,M=>{const c='#e8705a';M.b(.85
 it('totem','동물 토템','season',700,1,.3,M=>{[['#c98f58',0],['#7cc77f',.52],['#8bc6e8',1.04]].forEach(([c,y],i)=>{M.c(.28,.3,.5,c,0,y,0);eyes(M,.11,y+.3,.27,.045);M.c(0,.06,.12,sun,0,y+.12,.33,{rx:H})});for(const s of[-1,1])M.s(.3,red,s*.42,1.3,-.03,{sy:.45,sz:.2,rz:s*.35})});
 KEYS.splice(0,KEYS.length,...new Set(KEYS));
 }
+
+/* 안에 들어가서 꾸밀 수 있는 건물. w, d: 안쪽 넓이의 절반, h: 벽 높이, kind: 성(castle)과 운동장(park)은 모양이 다릅니다 */
+const INSIDE={house:{w:5.5,d:4.5},cabin:{w:5.5,d:4.5},treehouse:{w:4.5,d:3.5},igloo:{w:4.5,d:4.5},tent:{w:4.5,d:3.5},windmill:{w:4.5,d:4.5},lighthouse:{w:4.5,d:4.5},palace:{w:10.5,d:8.5,h:5.2,kind:'castle'},ballpark:{w:11.5,d:9.5,kind:'park'}};
+const insideOf=k=>INSIDE[k]||INSIDE[k.split('_')[0]];
 
 /* 앉고 눕고 타는 물건. 물건 번호 또는 '_' 앞의 이름으로 찾습니다.
    m: sit 앉기, lie 눕기, play 놀이기구, drive 타고 다니기 (play와 drive는 탈지 먼저 물어봅니다)
