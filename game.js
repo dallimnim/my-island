@@ -15,9 +15,9 @@ const PRE=[['📚','책 읽기 20분'],['✏️','문제집 2쪽'],['🏃','줄�
 const ICON=['⭐','📚','✏️','🏃','🧹','🎹','🔤','📝','🎨','⚽','🥦','💧','🐶','😴'];
 const TALK=['오늘도 만나서 반가워!','우리 섬 정말 예쁘다!','오늘은 어떤 선물을 받았어?','여기서 놀면 시간 가는 줄 몰라!','너랑 친구라서 좋아!','꽃을 더 심으면 어떨까?','바닷바람이 시원해!','나도 너처럼 부지런해질래!'];
 const room0=()=>({wall:0,floor:0,placed:[]});
-const fresh=()=>({own:{wall:[0,1],floor:[0,1]},mail:{},land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
+const fresh=()=>({own:{wall:[0,1],floor:[0,1]},mail:{},owe:0,chk:{},land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
 /* 관리자가 있으면 관리자가 정한 규칙, 없으면 기본 규칙 */
-const SOLO={name:'',max:MAXG,pay:PAY,bonus:BONUS,mins:0,visit:1};let RULE=SOLO,watch=null; /* watch: 관리자가 둘러보는 아이 */
+const SOLO={name:'',max:MAXG,pay:PAY,bonus:BONUS,mins:0,visit:1,how:0,pin:'',admin:''};let RULE=SOLO,watch=null; /* watch: 관리자가 둘러보는 아이 */
 let S=fresh(),sheet='',sel='',cal=0,first=true,shown=today();
 function clean(o){
   if(!o||o.v!==2||!Array.isArray(o.goals)||!Array.isArray(o.placed)||!Array.isArray(o.friends)||!Array.isArray(o.eggs)||typeof o.days!=='object'||!o.days)throw Error('format');
@@ -28,7 +28,7 @@ function clean(o){
   const items=l=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r})=>({k,x,z,r:(r|0)%4})),placed=items(o.placed),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
   /* 처음에는 벽지와 바닥을 두 가지씩만 가집니다. 전부터 쓰고 있던 것은 그대로 가집니다 */
   const own={};for(const k in PAPER)own[k]=PAPER[k].map((_,i)=>i).filter(i=>!PAPER[k][i]||rm[k]===i||(Array.isArray(o.own?.[k])&&o.own[k].includes(i)));
-  const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS};
+  const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{}};
   /* 상점이 생기기 전 기록: 섬과 방을 비우고, 미션으로 받은 아이템은 모두 가방에 돌려줍니다 */
   if(o.land!==3){out.placed=[];out.room={...rm,placed:[]};out.bag={};for(const r of Object.values(o.days))for(const k of Object.values(r.got))if(ITEMS[k])out.bag[k]=(out.bag[k]||0)+1}
   return out;
@@ -44,7 +44,7 @@ function save(quiet){if(watch||isBoss())return true;try{localStorage.setItem(ske
 /* ---------- 인터넷 저장 ---------- */
 const syncState=v=>{const k=skey()+':sync';if(v)localStorage.setItem(k,JSON.stringify(v));else try{return JSON.parse(localStorage.getItem(k))||{rev:'',dirty:false}}catch(e){return{rev:'',dirty:false}}};
 let pushT,busy=false,edits=0,net='';
-const ruleOf=g=>({name:String(g.name||''),max:Math.min(10,Math.max(1,g.max|0)),pay:Math.min(1000,Math.max(1,g.pay|0)),bonus:Math.min(1000,Math.max(0,g.bonus|0)),mins:Math.min(1440,Math.max(0,g.mins|0)),visit:g.visit===0?0:1,on:true});
+const ruleOf=g=>({name:String(g.name||''),max:Math.min(10,Math.max(1,g.max|0)),pay:Math.min(1000,Math.max(1,g.pay|0)),bonus:Math.min(1000,Math.max(0,g.bonus|0)),mins:Math.min(1440,Math.max(0,g.mins|0)),visit:g.visit===0?0:1,how:g.how===2||g.how===1&&g.pin?g.how:0,pin:String(g.pin||''),admin:String(g.admin||''),on:true});
 /* MAIL: 관리자가 보낸 편지. 읽음과 달성은 S.mail에 {편지 id: 1 또는 {d:날짜,p:받은 코인}}으로 적습니다 */
 let MAIL=[];
 const loadRule=()=>{RULE=SOLO;MAIL=[];if(CLOUD.user)try{const g=JSON.parse(localStorage.getItem(skey()+':rule'));if(g){RULE=ruleOf(g);MAIL=JSON.parse(localStorage.getItem(skey()+':mail'))||[]}}catch(e){}};
@@ -54,6 +54,7 @@ async function pullRule(){
   try{const id=CLOUD.user.uid,g=await CLOUD.rule();let l=g?null:[];if(g)try{l=await CLOUD.letters(id,g.admin)}catch(e){console.warn(e.code||e)}
     if(g)try{const t=await CLOUD.play(id);if(t&&t.d===today()&&CLOUD.user?.uid===id){playLoad();played=Math.max(played,t.s)}}catch(e){console.warn(e.code||e)}
     if(CLOUD.user?.uid!==id||watch)return;const was=JSON.stringify([RULE,MAIL]),had=new Set(MAIL.map(l=>l.id));if(l)localStorage.setItem(skey()+':mail',JSON.stringify(l));g?localStorage.setItem(skey()+':rule',JSON.stringify(g)):localStorage.removeItem(skey()+':rule');loadRule();if(was!==JSON.stringify([RULE,MAIL])&&!first){if(unread().some(l=>!had.has(l.id))&&sheet!=='mail'&&$('#home').hidden){toast('새 편지가 왔어요!');tune([784,988])}if(sheet&&!D.open)open(sheet);hud()}
+    if(g)try{marks=await CLOUD.checks(id,g.admin);if(CLOUD.user?.uid===id)useMarks()}catch(e){console.warn(e.code||e)}
     if(!first){timeUp();publish()}}catch(e){console.warn(e.code||e)}
 }
 function touch(){edits++;const s=syncState();if(!s.dirty)syncState({...s,dirty:true});clearTimeout(pushT);pushT=setTimeout(push,2500)}
@@ -106,6 +107,35 @@ const gifts=()=>Object.values(S.days).reduce((a,r)=>a+Object.keys(r.got).length,
 const radius=()=>S.showR||Math.min(MAX_R,BASE_R+Math.floor(gifts()/GROW_EVERY)*GROW_BY);
 const grown=f=>{if(f.st)return f.st;const n=Object.entries(S.days).filter(([k,r])=>k>=f.born&&full(r)).length;return n>=CAPTAIN_AT?3:n>=KID_AT?2:1};
 
+/* ---------- 체크와 코인 ----------
+   체크하면 코인을 받고, 취소하면 받은 만큼 돌려줍니다. 이미 써 버려서 모자란 만큼은 S.owe에 적어 두고 다음 미션 코인에서 뺍니다 */
+const pay=n=>{const d=Math.min(S.owe||0,n);S.owe=(S.owe||0)-d;S.coins+=n-d;return n-d};
+const back=n=>{const t=Math.min(S.coins,n);S.coins-=t;S.owe=(S.owe||0)+n-t;return n};
+function mark(day,v,on){ /* 바뀐 것이 없으면 null, 아니면 {n:코인(취소는 음수), got:실제로 늘어난 코인, bonus, full} */
+  const r=structuredClone(rec(day)),i=r.done.indexOf(v);if(!r.list.some(g=>g.id===v)||i>=0===on)return null;let n=0,bonus=0;
+  if(on){r.done.push(v);if(!r.got[v]){r.got[v]=RULE.pay;n+=RULE.pay}if(full(r)&&!r.bonus){r.bonus=1;r.bp=bonus=RULE.bonus;n+=bonus}S.days[day]=r;return{n,got:pay(n),bonus,full:full(r)}}
+  r.done.splice(i,1);if(typeof r.got[v]==='number'){n+=r.got[v];delete r.got[v]}if(r.bonus){n+=r.bp??RULE.bonus;delete r.bonus;delete r.bp}S.days[day]=r;back(n);return{n:-n,got:-n,full:false};
+}
+const quest=(l,on)=>{const s=S.mail[l.id];if(!!s?.d===on)return null;if(on){S.mail[l.id]={d:today(),p:l.pay};return{n:l.pay,got:pay(l.pay)}}S.mail[l.id]=1;back(s.p||0);return{n:-(s.p||0),got:-(s.p||0)}};
+/* 관리자가 한 체크를 섬에 반영합니다. 한 번 반영한 것은 S.chk에 적어 두고 다시 하지 않습니다 */
+let marks=null,lastAsk=0;
+function applyMarks(c,mail){
+  const out=[];let seen=false;const take=(k,ts)=>{if((S.chk[k]||0)>=ts)return false;S.chk[k]=ts;return seen=true};
+  for(const[d,o]of Object.entries(c.d))if(d>=S.start&&d<=today())for(const[g,[on,ts]]of Object.entries(o))if(take(d+':'+g,ts)){const r=mark(d,g,!!on);r&&out.push(r)}
+  for(const l of mail)if(c.q[l.id]&&take('q:'+l.id,c.q[l.id][1])){const r=quest(l,!!c.q[l.id][0]);r&&out.push(r)}
+  const old=plus(today(),-40);for(const k in S.chk)if(k[0]!=='q'&&k<old)delete S.chk[k];return{out,seen};
+}
+function useMarks(){
+  if(!marks||first||watch||!CLOUD.user||isBoss())return;if(D.open||decoOn||busy)return void setTimeout(useMarks,3000);
+  const c=marks;marks=null;const{out,seen}=applyMarks(c,MAIL);if(!seen)return;save();if(!out.length)return;sync();if(sheet)open(sheet);hud();
+  const n=out.reduce((a,r)=>a+r.n,0),cut=n-out.reduce((a,r)=>a+r.got,0),ok=out.filter(r=>r.n>0).length;if(ok)learn('check');
+  if(n>0){W.cheer();tune([523,659,784,1047]);party();ask(`<h2>부모님이나 선생님이 확인했어요!</h2><i class="coin bigcoin"></i><h1>${n.toLocaleString('ko-KR')}코인을 받았어요</h1><p>${ok}개를 해냈다고 체크해 주셨어요. ${cut>0?`전에 취소한 ${cut.toLocaleString('ko-KR')}코인을 뺐어요. `:''}지금 모두 ${S.coins.toLocaleString('ko-KR')}코인이 있어요.</p><div class="row"><button class="main" data-a="close">좋아요!</button></div>`)}
+  else toast(n<0?`부모님이나 선생님이 체크를 고쳤어요. ${(-n).toLocaleString('ko-KR')}코인이 돌아갔어요`:'부모님이나 선생님이 체크를 고쳤어요');
+}
+/* 확인 비밀번호: 맞으면 이어서 합니다. 다섯 번 틀리면 1분 쉽니다 */
+let pinDo=null;const pinKey=()=>skey()+':pin',pinTry=()=>{try{return JSON.parse(localStorage.getItem(pinKey()))||{n:0,t:0}}catch(e){return{n:0,t:0}}};
+function pinAsk(name,f){pinDo=f;ask(`<h2>부모님이나 선생님께 보여 주세요</h2><div class="note"><b>${esc(name)}</b></div><label for="pin">확인 비밀번호 (숫자 4자리)</label><input type="text" id="pin" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"><p class="err" id="err" role="alert"></p><div class="row"><button class="main" data-a="pinOk">확인</button><button data-a="close">취소</button></div>`,true);$('#pin').focus()}
+
 /* ---------- 섬에 반영 ---------- */
 let lastR=0,inRoom=false;const cur=()=>inRoom?S.room.placed:S.placed;
 function go(v){
@@ -129,7 +159,7 @@ const LEARN_PAY=50,LEARN=[
   ['wear','나를 꾸며 보기','옷장에서 머리 모양이나 옷을 골라 보세요.','👕'],
   ['walk','섬 걸어 다니기','가고 싶은 땅을 톡 누르면 걸어가요. 화면을 밀면 빙 둘러볼 수 있고, 두 손가락으로 크게 볼 수 있어요.','👣'],
   ['goal','목표 정하기','미션에서 목표 추가를 눌러 매일 할 일을 하나 정해요.','✏️'],
-  ['check','미션 체크하기','할 일을 해냈으면 미션에서 눌러 체크해요. 코인을 받아요!','✅'],
+  ['check','미션 체크하기','할 일을 해내고 미션에서 체크하거나 부모님께 확인받아요. 코인을 받아요!','✅'],
   ['buy','상점에서 물건 사기','모은 코인으로 마음에 드는 물건을 하나 사요. 10코인짜리 풀도 있어요.','🛒'],
   ['put','물건 놓아 보기','산 물건을 원하는 자리에 놓아요. 돌리기를 누르면 방향이 바뀌어요.','🌱'],
   ['room','내 방 가 보기','집을 톡 누르거나 위의 내 방 가기를 눌러요. 방 안도 꾸밀 수 있어요.','🏠'],
@@ -238,7 +268,7 @@ shop(){
 mission(){
   if(!canTouch(sel))sel=today();const r=rec(sel),w=weekInfo(sel),t=sel===today(),yd=plus(today(),-1);
   return head(t?'오늘의 미션':`${+sel.slice(5,7)}월 ${+sel.slice(8)}일 미션`)+`<div class="week" style="margin-bottom:14px">${w.days.map(d=>dayCell(d,true)).join('')}</div>${t?(yd<w.from&&canTouch(yd)?`<p><button data-a="day" data-v="${yd}">어제 미션 보기</button></p>`:''):`<p><button data-a="day" data-v="${today()}">오늘로 돌아가기</button></p>`}
-  ${r.list.map(g=>{const on=r.done.includes(g.id),k=r.got[g.id];return`<button class="goal ${on?'on':''}" data-a="check" data-v="${esc(g.id)}" aria-pressed="${on}"><span class="ic">${esc(g.icon)}</span><span class="t">${esc(g.name)}<small>${k?(ITEMS[k]?'선물: '+ITEMS[k][0]:(typeof k==='number'?k:PAY)+'코인을 받았어요'):`해내면 ${RULE.pay}코인`}</small></span><span class="ck">${on?'✓':'<i class="coin"></i>'}</span></button>`}).join('')||`<div class="note">${S.goals.length?'이날은 쉬는 날이에요. 섬에서 신나게 놀아요!':'아직 미션이 없어요. 매일 할 일을 정해 볼까요?'}</div>`}
+  ${r.list.map(g=>{const on=r.done.includes(g.id),k=r.got[g.id];return`<button class="goal ${on?'on':''}" data-a="check" data-v="${esc(g.id)}" aria-pressed="${on}"><span class="ic">${esc(g.icon)}</span><span class="t">${esc(g.name)}<small>${k?(ITEMS[k]?'선물: '+ITEMS[k][0]:(typeof k==='number'?k:PAY)+'코인을 받았어요'):RULE.how===2?`부모님이 확인하면 ${RULE.pay}코인`:`해내면 ${RULE.pay}코인`}</small></span><span class="ck">${on?'✓':'<i class="coin"></i>'}</span></button>`}).join('')||`<div class="note">${S.goals.length?'이날은 쉬는 날이에요. 섬에서 신나게 놀아요!':'아직 미션이 없어요. 매일 할 일을 정해 볼까요?'}</div>`}
   <div class="note egg"><img src="img/i-0.png" alt=""><div style="flex:1">${S.weeks[w.from]?'이번 주 알을 받았어요!':w.win?'한 주를 모두 해냈어요!':`이번 주 미션을 모두 하면 새 친구의 알이 와요.`}${w.days.filter(([,r])=>r.list.length).length<EGG_DAYS?` 미션 하는 날이 일주일에 ${EGG_DAYS}일은 있어야 해요.`:''}<div class="bar"><i style="width:${w.all?w.done/w.all*100:0}%"></i></div></div></div>
   <p class="soft">못 한 날이 있어도 괜찮아요. 위의 요일을 눌러 이번 주 안에 채울 수 있어요.</p>
   <h3>내가 정한 목표</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)}</small></div><button data-a="edit" data-v="${esc(g.id)}">고치기</button></div>`).join('')}
@@ -253,7 +283,7 @@ friends(){
   <h3>아직 못 만난 친구</h3><div class="fr">${SP.map((n,i)=>S.friends.some(f=>f.sp===i)?'':`<div class="no">${pic(2,i)}???</div>`).join('')||'<p>모두 만났어요!</p>'}</div>`},
 visit(){return head('친구 섬 놀러 가기')+friendBox()},
 mail(){
-  const row=l=>{const q=l.kind==='quest',s=S.mail[l.id],done=s&&s.d;return`<div class="letter ${q?'quest':''} ${done?'did':''}"><small>${q?'챌린지':'공지'} · ${+l.at.slice(5,7)}월 ${+l.at.slice(8,10)}일${newMail.has(l.id)?' <b class="new">새 편지</b>':''}</small><b class="lt">${esc(l.title)}</b>${l.text?`<p>${esc(l.text)}</p>`:''}${q?done?`<p class="ok">✓ 해냈어요! ${(s.p||0).toLocaleString('ko-KR')}코인을 받았어요</p>`:`<div class="row"><span class="money">${coin(l.pay)}</span><button class="main" data-a="quest" data-v="${esc(l.id)}">해냈어요!</button></div>`:''}</div>`};
+  const row=l=>{const q=l.kind==='quest',s=S.mail[l.id],done=s&&s.d;return`<div class="letter ${q?'quest':''} ${done?'did':''}"><small>${q?'챌린지':'공지'} · ${+l.at.slice(5,7)}월 ${+l.at.slice(8,10)}일${newMail.has(l.id)?' <b class="new">새 편지</b>':''}</small><b class="lt">${esc(l.title)}</b>${l.text?`<p>${esc(l.text)}</p>`:''}${q?done?`<p class="ok">✓ 해냈어요! ${(s.p||0).toLocaleString('ko-KR')}코인을 받았어요</p>`:RULE.how===2?`<div class="row"><span class="money">${coin(l.pay)}</span><small>부모님이 확인하면 받아요</small></div>`:`<div class="row"><span class="money">${coin(l.pay)}</span><button class="main" data-a="quest" data-v="${esc(l.id)}">해냈어요!</button></div>`:''}</div>`};
   const l=[...MAIL].reverse(),open=l.filter(x=>x.kind==='quest'&&!S.mail[x.id]?.d);
   const quests=open.length?`<h3>도전할 챌린지 ${open.length}개</h3>${open.map(row).join('')}`:'',all=learned()===LEARN.length;
   return head('편지함')+quests+(all?'':learnBox())+(l.length?(l.length>open.length?`<h3>${open.length?'다른 편지':'받은 편지'}</h3>${l.filter(x=>!open.includes(x)).map(row).join('')}`:''):`<div class="note">${RULE.on?'아직 받은 편지가 없어요. 부모님이나 선생님이 편지를 보내면 여기에 와요.':'부모님이나 선생님과 연결되면 공지와 챌린지가 여기로 와요.'}</div>`)+(all?learnBox():'')},
@@ -387,10 +417,12 @@ async function bossIn(){
 }
 async function bossLoad(){
   if(busyBoss)return;busyBoss=true;
-  try{const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));bossDraw()}
+  try{const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze);preview(k)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));bossDraw()}
   catch(e){console.warn(e.code||e);if(e.code==='LOGIN_AGAIN')bossErr(e);else $('#boss').innerHTML=`<div class="wait"><p>${WHY[e.code]||'불러오지 못했어요.'}</p><button class="main" data-a="bossLoad">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>`}
   busyBoss=false;
 }
+/* 아직 아이 앱에 반영되지 않은 체크도 관리자 화면에는 바로 보여 줍니다 */
+const preview=k=>{if(k.S&&k.chk)as(k.S,()=>applyMarks(k.chk,k.mail||[]))};
 const link=k=>`<a class="btn" href="?visit=${encodeURIComponent(k.uid)}">섬 둘러보기</a>`,nick=k=>k.S?.kid||k.id;
 function kidRow(k){
   const top=`<button class="who" data-a="kid" data-v="${k.uid}"><b>${esc(nick(k))}</b><small>${esc(k.id)}</small></button>`;
@@ -401,7 +433,7 @@ function kidRow(k){
   <div class="num"><small>해낸 미션</small><b>${n.toLocaleString('ko-KR')}</b></div>
   <div class="num"><small>코인</small><b>${coin(S.coins)}</b></div>
   <div class="num"><small>마지막 저장</small><b>${ago(k.at)}</b>${k.play?.d===today()?`<small>오늘 ${Math.round(k.play.s/60)}분 사용</small>`:''}</div>
-  <div class="act"><button data-a="kid" data-v="${k.uid}">자세히</button>${link(k)}</div></li>`});
+  <div class="act"><button class="main" data-a="kid" data-v="${k.uid}">미션 체크</button>${link(k)}</div></li>`});
 }
 function bossDraw(){
   const y=$('#boss').scrollTop;
@@ -413,6 +445,8 @@ function bossDraw(){
   <div class="set"><div><b>하루에 할 수 있는 목표</b><small>아이가 요일마다 정할 수 있는 최대 개수예요.</small></div><div class="step"><button data-a="max" data-v="-1" aria-label="줄이기">−</button><output id="rmax">${RULE.max}개</output><button data-a="max" data-v="1" aria-label="늘리기">+</button></div></div>
   ${[['pay','미션 하나를 해내면',[10,20,50,100],'코인'],['bonus','하루 미션을 모두 해내면 더 주기',[0,20,50,100],'코인'],['mins','하루에 앱을 쓸 수 있는 시간',[0,30,60,90,120],'분']].map(([k,t,l,u])=>`<div class="set"><label for="r${k}"><b>${t}</b></label><div class="row">${l.map(n=>`<button data-a="amt" data-v="${k}:${n}" aria-pressed="${RULE[k]===n}">${n||'없음'}</button>`).join('')}<span class="amt"><input type="text" inputmode="numeric" id="r${k}" maxlength="4" value="${RULE[k]}">${u}</span></div></div>`).join('')}
   <p class="soft">0분은 제한 없음이에요. 시간이 끝나도 미션 체크와 편지함은 쓸 수 있어요.</p>
+  <div class="set"><div><b>미션 체크 방법</b><small>부모님은 위의 아이 목록에서 언제든 체크하고 고칠 수 있어요. 챌린지도 똑같이 적용돼요.</small></div><div class="row">${[[0,'아이가 체크'],[1,'비밀번호 넣고 체크'],[2,'부모님만 체크']].map(([v,t])=>`<button data-a="how" data-v="${v}" aria-pressed="${RULE.how===v}">${t}</button>`).join('')}</div></div>
+  <div class="set" id="pinset" ${RULE.how===1?'':'hidden'}><label for="rpin"><b>확인 비밀번호 (숫자 4자리)</b><small>${RULE.pin?'정해 두었어요. 바꿀 때만 새로 적어 주세요.':'아이가 체크할 때 부모님이 넣어 줄 번호예요. 로그인 비밀번호와 달라요.'}</small></label><input type="text" id="rpin" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${RULE.pin?'••••':''}"></div>
   <div class="set"><div><b>친구 섬 구경</b><small>아이디를 아는 친구끼리 서로의 섬을 볼 수 있어요. 목표와 기록은 보이지 않아요.</small></div><div class="row">${[[1,'허락'],[0,'막기']].map(([v,t])=>`<button data-a="allow" data-v="${v}" aria-pressed="${RULE.visit===v}">${t}</button>`).join('')}</div></div>
   <div class="set"><label for="rname"><b>모임 이름</b></label><input type="text" id="rname" maxlength="20" value="${esc(RULE.name)}"></div>
   <p class="err" id="rerr" role="alert"></p><button class="main" data-a="saveRule">규칙 저장</button><p class="soft">저장하면 아이 화면에 5분 안에 적용돼요. 이미 받은 코인은 바뀌지 않아요.</p></section></div>`;
@@ -435,19 +469,23 @@ function letterForm(){
   ${q?`<label for="lpay">해내면 받을 코인</label><div class="row left">${[50,100,200,500].map(n=>`<button data-a="letterPay" data-v="${n}" aria-pressed="${+draft.pay===n}">${n}</button>`).join('')}<span class="amt"><input type="text" inputmode="numeric" id="lpay" maxlength="4" value="${esc(draft.pay)}">코인</span></div>`:''}`+foot('sendLetter','보내기'));
 }
 const keepDraft=()=>{draft.title=$('#ltitle').value;draft.text=$('#ltext').value;if($('#lpay'))draft.pay=$('#lpay').value};
-const kidBy=u=>kids.find(k=>k.uid===u);let cur1=null,made=[];
+let busyMk=false;const kidBy=u=>kids.find(k=>k.uid===u);let cur1=null,made=[];
 function kidView(k){
   cur1=k;const tools=`<div class="row">${k.S?.isle?link(k):''}<button data-a="kidPwForm">새 비밀번호 정해 주기</button><button data-a="drop">연결 끊기</button></div>`;
   if(!k.S||!k.S.isle)return ask(top2('h1',esc(nick(k)))+`<p>아이디 <b>${esc(k.id)}</b></p><p class="soft">아직 섬에 들어온 적이 없어요.</p>${tools}`,true);
   as(k.S,()=>{
     const R=Object.values(S.days),b=new Date();b.setDate(1);b.setHours(12);const y=b.getFullYear(),m=b.getMonth(),n=new Date(y,m+1,0).getDate();let c='<i></i>'.repeat(b.getDay());
     for(let d=1;d<=n;d++){const q=`${y}-${pad(m+1)}-${pad(d)}`,r=q===today()?rec(q):S.days[q];c+=`<span class="${r&&r.done.length?(full(r)?'ok':'part'):''} ${q===today()?'now':''}">${d}</span>`}
-    let l='';for(let i=0;i<7;i++){const q=plus(today(),-i);if(q<S.start)break;const r=rec(q);l+=`<div class="gl"><div><b>${i?`${+q.slice(5,7)}월 ${+q.slice(8)}일 (${DAY[wd(q)]})`:'오늘'}</b><br>${r.list.length?r.list.map(g=>`<span class="ms ${r.done.includes(g.id)?'did':''}">${r.done.includes(g.id)?'✓':'·'} ${esc(g.name)}</span>`).join(''):'<small class="soft">쉬는 날</small>'}</div></div>`}
+    let l='';const mk=(key,on,t)=>`<button class="mk" data-a="mk" data-v="${esc(key)}" aria-pressed="${on}"><i>${on?'✓':''}</i>${t}</button>`;
+    for(let i=0;i<7;i++){const q=plus(today(),-i);if(q<S.start)break;const r=rec(q);l+=`<div class="mkday"><b>${i?`${+q.slice(5,7)}월 ${+q.slice(8)}일 (${DAY[wd(q)]})`:'오늘'}</b>${r.list.length?r.list.map(g=>mk(q+'|'+g.id,r.done.includes(g.id),`${esc(g.icon)} ${esc(g.name)}`)).join(''):'<small class="soft">쉬는 날</small>'}</div>`;if(!i)l+='<!--today-->'}
+    const qs=(k.mail||[]).filter(x=>x.kind==='quest').reverse(),[l0,l1]=l.split('<!--today-->');
     ask(top2('h1',esc(S.kid))+`<p>아이디 <b>${esc(k.id)}</b> · ${esc(S.isle)}</p>
-    <div class="stats"><div><strong>${R.reduce((a,r)=>a+r.done.length,0)}</strong>해낸 미션</div><div><strong>${R.filter(full).length}</strong>모두 끝낸 날</div><div><strong>${S.coins.toLocaleString('ko-KR')}</strong>가진 코인</div></div>${tools}
+    <div class="stats"><div><strong>${R.reduce((a,r)=>a+r.done.length,0)}</strong>해낸 미션</div><div><strong>${R.filter(full).length}</strong>모두 끝낸 날</div><div><strong>${S.coins.toLocaleString('ko-KR')}</strong>가진 코인</div></div>
+    <h3>미션 체크</h3><p class="soft">누르면 체크되고, 다시 누르면 취소돼요. 코인은 아이가 앱을 열었을 때 들어가요.</p>${k.noChk?'<div class="note">체크를 저장하려면 Firebase 규칙을 새로 게시해야 해요.</div>':''}<p class="err" id="merr" role="alert"></p>${l0||''}${qs.length?`<div class="mkday"><b>챌린지</b>${qs.map(x=>mk('q|'+x.id,!!S.mail[x.id]?.d,`${esc(x.title)} <small>${coin(x.pay)}</small>`)).join('')}</div>`:''}${l1?`<details><summary>지난 날 체크하기</summary>${l1}</details>`:''}
+    ${tools}
     <p class="soft">사용법 챌린지 ${learned()} / ${LEARN.length}</p>
     <h3>정한 목표 ${S.goals.length}개</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)}</small></div></div>`).join('')||'<p class="soft">아직 목표를 정하지 않았어요.</p>'}
-    <h3>최근 7일</h3>${l}<h3>${m+1}월</h3><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
+    <h3>${m+1}월</h3><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
     ${S.promise?`<h3>한 달을 해내면 받을 약속</h3><div class="note">${esc(S.promise)}</div>`:''}`,true)});
 }
 const madeList=()=>made.length?`<h3>방금 만든 아이디</h3><p class="soft">창을 닫으면 비밀번호는 다시 볼 수 없어요. 적어서 아이에게 주세요.</p>${made.map(([i,p])=>`<div class="gl made"><div>아이디 <b>${esc(i)}</b></div><div>비밀번호 <b>${esc(p)}</b></div></div>`).join('')}`:'';
@@ -514,6 +552,15 @@ async auth(){
 },
 bossLoad(){bossLoad()},
 kid(v){const k=kidBy(v);if(k)kidView(k)},
+async mk(v,b){
+  const k=cur1,[d,id]=v.split('|'),on=b.getAttribute('aria-pressed')==='true'?0:1;if(busyMk)return;busyMk=true;b.classList.add('wait1');$('#merr').textContent='';
+  try{
+    k.chk=await CLOUD.setChecks(k.uid,c=>{const o=d==='q'?c.q:c.d[d]??={},old=plus(today(),-14);o[id]=[on,Math.max(Date.now(),(o[id]?.[1]||0)+1,(k.S.chk[(d==='q'?'q':d)+':'+id]||0)+1)];for(const x in c.d)if(x<old)delete c.d[x];const have=new Set((k.mail||[]).map(l=>l.id));for(const x in c.q)if(!have.has(x))delete c.q[x];return c});
+    k.noChk=false;preview(k);if(D.open&&cur1===k&&$('#merr')){const y=D.scrollTop,op=D.querySelector('details')?.open;kidView(k);const e=D.querySelector('details');if(e&&op)e.open=true;D.scrollTop=y;D.querySelector(`[data-a=mk][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true})}bossDraw();
+  }catch(e){console.warn(e.code||e);b.classList.remove('wait1');if(e.code==='LOGIN_AGAIN')bossErr(e);else if($('#merr'))$('#merr').textContent=e.http===403?'저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.':WHY[e.code]||'저장하지 못했어요. 조금 뒤에 다시 해 주세요.'}
+  busyMk=false;
+},
+how(v){document.querySelectorAll('[data-a=how]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#pinset').hidden=v!=='1'},
 letterForm(){draft={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:'quest',to:new Set(kids.map(k=>k.uid)),title:'',text:'',pay:'100'};letterForm()},
 letterKind(v){keepDraft();draft.kind=v;letterForm()},
 letterTo(v,b){draft.to.has(v)?draft.to.delete(v):draft.to.add(v);b.setAttribute('aria-pressed',draft.to.has(v))},
@@ -547,8 +594,10 @@ async saveRule(v,b){
   const num=q=>/^\d+$/.test($(q).value.trim())?+$(q).value:NaN,pay=num('#rpay'),bonus=num('#rbonus'),er=t=>$('#rerr').textContent=t;er('');
   if(!(pay>=1&&pay<=1000))return er('미션 코인은 1부터 1000까지 숫자로 적어 주세요.');if(!(bonus>=0&&bonus<=1000))return er('보너스 코인은 0부터 1000까지 숫자로 적어 주세요.');
   const mins=num('#rmins'),visit=document.querySelector('[data-a=allow][data-v="0"]').getAttribute('aria-pressed')==='true'?0:1;if(!(mins>=0&&mins<=1440))return er('이용 시간은 0부터 1440까지 숫자로 적어 주세요. 0은 제한 없음이에요.');
-  const g={name:$('#rname').value.trim()||RULE.name||CLOUD.user.id,max:parseInt($('#rmax').textContent),pay,bonus,...(mins?{mins}:{}),...(visit?{}:{visit})}; /* 기본값은 적지 않습니다 */b.disabled=true;
-  try{await CLOUD.setGroup(g);RULE=ruleOf(g);bossDraw();toast('규칙을 저장했어요.')}catch(e){b.disabled=false;bossErr(e)}
+  const how=+document.querySelector('[data-a=how][aria-pressed=true]').dataset.v,np=$('#rpin').value.trim();if(how===1&&(np?!/^\d{4}$/.test(np):!RULE.pin))return er('확인 비밀번호는 숫자 4자리로 적어 주세요.');
+  let pin=RULE.pin;if(how===1&&np)pin=await CLOUD.pin(np,CLOUD.user.uid);
+  const g={name:$('#rname').value.trim()||RULE.name||CLOUD.user.id,max:parseInt($('#rmax').textContent),pay,bonus,...(mins?{mins}:{}),...(visit?{}:{visit}),...(how?{how}:{}),...(pin?{pin}:{})}; /* 기본값은 적지 않습니다 */b.disabled=true;
+  try{await CLOUD.setGroup(g);RULE=ruleOf(g);bossDraw();toast('규칙을 저장했어요.')}catch(e){b.disabled=false;if(e.http===403)er('저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.');else bossErr(e)}
 },
 account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>`,true)},
 retry(){enterCloud()},
@@ -558,20 +607,30 @@ async logout(){
   if(syncState().dirty)return ask('<h2>아직 저장하지 못했어요</h2><p>인터넷에 연결한 뒤 다시 로그아웃해 주세요. 지금 로그아웃하면 최근에 한 일이 사라질 수 있어요.</p><div class="row"><button class="main" data-a="close">알겠어요</button></div>');
   ask('<h2>로그아웃할까요?</h2><p>섬은 인터넷에 저장되어 있어요. 다시 들어올 때 아이디와 비밀번호가 필요해요.</p><div class="row"><button class="main" data-a="logoutYes">로그아웃</button><button data-a="close">취소</button></div>');
 },
-logoutYes(){const k=skey();CLOUD.forget();for(const x of['',':sync',':rule',':mail',':play',':show'])localStorage.removeItem(k+x);location.href='./'},
+logoutYes(){const k=skey();CLOUD.forget();for(const x of['',':sync',':rule',':mail',':play',':show',':pin'])localStorage.removeItem(k+x);location.href='./'},
 keepMine(){syncState({rev:other.rev,dirty:true});close();hud();push()},
 keepOther(){syncState({rev:other.rev,dirty:false});show(other.o);close()},
-open(v){open(v===sheet?'':v)},
+open(v){open(v===sheet?'':v);if(sheet==='mission'&&RULE.on&&Date.now()-lastAsk>15000){lastAsk=Date.now();pullRule()}},
 day(v){sel=v;open('mission')},
 check(v){
-  if(!canTouch(sel))return open('mission');const r=structuredClone(rec(sel)),i=r.done.indexOf(v);if(!r.list.some(g=>g.id===v))return open('mission');
-  i<0?r.done.push(v):r.done.splice(i,1);const isNew=i<0&&!r.got[v];
-  /* 한 번 받은 코인은 체크를 껐다 켜도 다시 나오지 않습니다 */
-  let earn=0;if(isNew){r.got[v]=RULE.pay;earn+=RULE.pay}const extra=i<0&&full(r)&&!r.bonus;if(extra){r.bonus=1;earn+=RULE.bonus}S.coins+=earn;
-  S.days[sel]=r;save();sync();open('mission');document.querySelector(`[data-a=check][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
-  if(i<0)learn('check');
-  if(earn){W.cheer();tune(full(r)?[523,659,784,1047]:[659,784,988]);if(full(r))party();ask(`<h2>${full(r)?'이날 미션을 모두 해냈어요!':'미션 성공!'}</h2><i class="coin bigcoin"></i><h1>${earn}코인을 받았어요</h1><p>${extra&&RULE.bonus?'하루를 다 채워서 보너스도 받았어요. ':''}지금 모두 ${S.coins.toLocaleString('ko-KR')}코인이 있어요.</p><div class="row"><button class="main" data-a="goShop">상점 가기</button><button data-a="close">계속하기</button></div>`)}
-  else if(i<0)eggCheck();
+  const r=rec(sel),g=r.list.find(g=>g.id===v),day=sel;if(!canTouch(sel)||!g)return open('mission');
+  if(RULE.how===2)return ask(`<h2>${r.done.includes(v)?'이미 확인받은 미션이에요!':'다 했나요? 멋져요!'}</h2><div class="note"><b>${esc(g.name)}</b></div><p>${r.done.includes(v)?'고칠 것이 있으면 부모님이나 선생님께 말해 주세요.':'부모님이나 선생님께 보여 주세요. 확인해 주시면 코인을 받아요.'}</p><div class="row"><button class="main" data-a="close">알겠어요</button></div>`);
+  if(r.done.includes(v)){const n=(typeof r.got[v]==='number'?r.got[v]:0)+(r.bonus?r.bp??RULE.bonus:0);return ask(`<h2>체크를 취소할까요?</h2><div class="note"><b>${esc(g.name)}</b></div>${n?`<p>받은 ${n.toLocaleString('ko-KR')}코인도 다시 돌아가요.</p>${n>S.coins?'<p class="soft">이미 쓴 코인은 다음 미션 코인에서 빼요.</p>':''}`:''}<div class="row"><button class="main" data-a="uncheck" data-v="${esc(day+'|'+v)}">체크 취소하기</button><button data-a="close">그대로 두기</button></div>`)}
+  RULE.how===1?pinAsk(g.name,()=>ACT.checkYes(v,day)):ACT.checkYes(v,day);
+},
+async pinOk(v,b){
+  const e=$('#pin'),p=e.value.trim(),er=t=>{$('#err').textContent=t;e.value='';e.focus()},t=pinTry();if(!/^\d{4}$/.test(p))return er('숫자 4자리를 적어 주세요.');
+  if(t.n>=5&&Date.now()-t.t<60000&&Date.now()>=t.t)return er('여러 번 틀렸어요. 1분 뒤에 다시 해 주세요.');b.disabled=true;let ok=false;try{ok=await CLOUD.pin(p,RULE.admin)===RULE.pin}catch(x){console.warn(x)}b.disabled=false;if(!D.open||$('#pin')!==e)return;
+  if(!ok){localStorage.setItem(pinKey(),JSON.stringify({n:t.n>=5?1:t.n+1,t:Date.now()}));return er('비밀번호가 달라요.')}
+  localStorage.removeItem(pinKey());const f=pinDo;pinDo=null;f?.();
+},
+uncheck(x){const[day,v]=x.split('|'),r=mark(day,v,false);close();if(!r)return;save();sync();open('mission');toast(r.n?`체크를 취소했어요. ${(-r.n).toLocaleString('ko-KR')}코인이 돌아갔어요`:'체크를 취소했어요')},
+checkYes(v,day){
+  sel=day;const m=mark(day,v,true),r=rec(day),earn=m?.n;if(!m){close();return open('mission')}
+  save();sync();open('mission');document.querySelector(`[data-a=check][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
+  learn('check');
+  if(earn){W.cheer();tune(full(r)?[523,659,784,1047]:[659,784,988]);if(full(r))party();ask(`<h2>${full(r)?'이날 미션을 모두 해냈어요!':'미션 성공!'}</h2><i class="coin bigcoin"></i><h1>${earn}코인을 받았어요</h1><p>${m.bonus?'하루를 다 채워서 보너스도 받았어요. ':''}${m.got<earn?`전에 취소한 ${(earn-m.got).toLocaleString('ko-KR')}코인을 뺐어요. `:''}지금 모두 ${S.coins.toLocaleString('ko-KR')}코인이 있어요.</p><div class="row"><button class="main" data-a="goShop">상점 가기</button><button data-a="close">계속하기</button></div>`)}
+  else{close();eggCheck()}
 },
 pal(){palGo($('#pal').value)},
 palGo(v){palGo(v)},
@@ -586,9 +645,9 @@ tryIt(k){
 },
 trip(){if(decoOn){settle();ACT.decoEnd();if(D.open)return}open(sheet==='visit'?'':'visit')},
 mail(){if(decoOn){settle();ACT.decoEnd();if(D.open)return}open(sheet==='mail'?'':'mail');if(sheet)pullRule()},
-quest(id){const l=MAIL.find(l=>l.id===id);if(!l||S.mail[id]?.d)return open('mail');ask(`<h2>챌린지를 해냈나요?</h2><div class="note"><b>${esc(l.title)}</b></div><p>정말 다 했을 때만 눌러요. 부모님이나 선생님도 볼 수 있어요.</p><div class="row"><button class="main" data-a="questYes" data-v="${esc(id)}">네, 해냈어요!</button><button data-a="close">아직이에요</button></div>`)},
+quest(id){const l=MAIL.find(l=>l.id===id);if(!l||S.mail[id]?.d||RULE.how===2)return open('mail');if(RULE.how===1)return pinAsk(l.title,()=>ACT.questYes(id));ask(`<h2>챌린지를 해냈나요?</h2><div class="note"><b>${esc(l.title)}</b></div><p>정말 다 했을 때만 눌러요. 부모님이나 선생님도 볼 수 있어요.</p><div class="row"><button class="main" data-a="questYes" data-v="${esc(id)}">네, 해냈어요!</button><button data-a="close">아직이에요</button></div>`)},
 questYes(id){
-  const l=MAIL.find(l=>l.id===id);if(!l||S.mail[id]?.d)return close();S.mail[id]={d:today(),p:l.pay};S.coins+=l.pay;save();open('mail');W.cheer();tune([523,659,784,1047]);party();
+  const l=MAIL.find(l=>l.id===id);if(!l||S.mail[id]?.d)return close();quest(l,true);save();open('mail');W.cheer();tune([523,659,784,1047]);party();
   ask(`<h2>챌린지 성공!</h2><i class="coin bigcoin"></i><h1>${l.pay.toLocaleString('ko-KR')}코인을 받았어요</h1><p>지금 모두 ${S.coins.toLocaleString('ko-KR')}코인이 있어요.</p><div class="row"><button class="main" data-a="goShop">상점 가기</button><button data-a="close">계속하기</button></div>`);
 },
 goShop(){after=()=>open('shop');close()},
@@ -650,8 +709,10 @@ close
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{pick=clean(JSON.parse(await f.text()));if(!pick.kid)throw 0;ask(`<h2>${esc(pick.kid)}의 백업을 불러올까요?</h2><p>이 태블릿의 지금 섬은 백업 내용으로 바뀌어요.</p><div class="row"><button class="main" data-a="restore">불러오기</button><button data-a="close">취소</button></div>`)}catch(x){ask('<h2>불러올 수 없는 파일이에요</h2><p>이 앱에서 저장한 백업 파일을 골라 주세요.</p><div class="row"><button class="main" data-a="close">확인</button></div>')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a]?.(b.dataset.v,b)});
 const roll=()=>{if(shown===today())return;shown=today();sel=shown;if(first)return;freeze();save(true);if(sheet)open(sheet);hud();eggCheck()};
-setInterval(roll,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(pushT);push();playSend()}else{roll();if(!first){pull();pullRule()}}});
-addEventListener('online',()=>{if(!first)pull()});setInterval(()=>{if(!document.hidden&&!first){pull();pullRule()}},300000);
+setInterval(roll,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(pushT);push();playSend()}else{roll();if(!first)pull().then(pullRule)}});
+addEventListener('online',()=>{if(!first)pull()});setInterval(()=>{if(!document.hidden&&!first)pull().then(pullRule)},300000);
+/* 부모님만 체크할 때는 조금 더 자주 확인합니다 */
+setInterval(async()=>{if(document.hidden||first||watch||!CLOUD.user||isBoss()||RULE.how!==2||!RULE.admin)return;const id=CLOUD.user.uid;try{const c=await CLOUD.checks(id,RULE.admin);if(CLOUD.user?.uid===id&&!watch){marks=c;useMarks()}}catch(e){console.warn(e.code||e)}},60000);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&D.open&&e.target.matches('#dlg input'))D.querySelector('button.main')?.click();else if(e.key==='Enter'&&!e.isComposing&&e.target.id==='pal')ACT.pal()});
 
 /* ---------- 시작 ---------- */

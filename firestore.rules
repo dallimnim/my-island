@@ -33,13 +33,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/members/$(request.auth.uid))
         && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.admin == uid);
       allow create, update: if me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'max', 'pay', 'bonus', 'mins', 'visit'])
+        && request.resource.data.keys().hasOnly(['name', 'max', 'pay', 'bonus', 'mins', 'visit', 'how', 'pin'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 20
         && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 10
         && request.resource.data.pay is int && request.resource.data.pay >= 1 && request.resource.data.pay <= 1000
         && request.resource.data.bonus is int && request.resource.data.bonus >= 0 && request.resource.data.bonus <= 1000
         && request.resource.data.get('mins', 0) is int && request.resource.data.get('mins', 0) >= 0 && request.resource.data.get('mins', 0) <= 1440
-        && request.resource.data.get('visit', 1) in [0, 1];
+        && request.resource.data.get('visit', 1) in [0, 1]
+        && request.resource.data.get('how', 0) in [0, 1, 2]
+        && request.resource.data.get('pin', '') is string && request.resource.data.get('pin', '').size() <= 64;
     }
     // 친구에게 보여 주는 섬: 아이디를 아는 로그인한 사람이 봅니다. 목록은 볼 수 없고, 그 아이디의 주인만 씁니다.
     match /shows/{key} {
@@ -58,6 +60,15 @@ service cloud.firestore {
     }
     // 편지함: 관리자가 쓰고, 연결된 아이는 읽기만 합니다.
     match /mail/{uid} {
+      allow get: if me() == uid || bossOf(uid);
+      allow create, update: if bossOf(uid)
+        && request.resource.data.keys().hasOnly(['admin', 'data'])
+        && request.resource.data.admin == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 60000;
+      allow delete: if bossOf(uid);
+    }
+    // 관리자가 대신 한 미션 체크: 관리자가 쓰고, 연결된 아이는 읽기만 합니다.
+    match /checks/{uid} {
       allow get: if me() == uid || bossOf(uid);
       allow create, update: if bossOf(uid)
         && request.resource.data.keys().hasOnly(['admin', 'data'])

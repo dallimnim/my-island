@@ -81,18 +81,25 @@ CLOUD.rule=async()=>{const t=await auth(),m=await read('members/'+CLOUD.user.uid
 const MAX_MAIL=50,letters=(d,admin)=>{if(!d)return[];const o=dec(d);if(o.admin!==admin)return[];try{const l=JSON.parse(o.data);return Array.isArray(l)?l:[]}catch(e){return[]}};
 CLOUD.letters=async(uid,admin)=>letters(await read('mail/'+uid,await auth()),admin);
 /* change: 지금 편지 목록을 받아 새 목록을 돌려주는 함수. 그사이 다른 기기에서 바꿨으면 다시 읽고 한 번 더 합니다 */
-CLOUD.setLetters=async(uid,change)=>{
+const edit=async(path,change)=>{
   const t=await auth(),admin=CLOUD.user.uid;
   for(let n=0;;n++){
-    const d=await read('mail/'+uid,t),l=change(letters(d,admin)).slice(-MAX_MAIL);
-    try{await write('mail/'+uid+'?'+(d?'currentDocument.updateTime='+encodeURIComponent(d.updateTime):'currentDocument.exists=false'),{admin,data:JSON.stringify(l)},t);return l}
+    const d=await read(path,t),l=change(d,admin);
+    try{await write(path+'?'+(d?'currentDocument.updateTime='+encodeURIComponent(d.updateTime):'currentDocument.exists=false'),{admin,data:JSON.stringify(l)},t);return l}
     catch(e){if(n>1||!(e.http===409||e.http===404||e.status==='FAILED_PRECONDITION'))throw e}
   }
 };
+CLOUD.setLetters=(uid,change)=>edit('mail/'+uid,(d,admin)=>change(letters(d,admin)).slice(-MAX_MAIL));
+/* 관리자가 대신 한 체크: checks/{아이 uid}. {d:{날짜:{목표 id:[1 또는 0,시각]}},q:{챌린지 id:[1 또는 0,시각]}} */
+const checks=(d,admin)=>{const e={d:{},q:{}};if(!d)return e;const o=dec(d);if(o.admin!==admin)return e;try{const c=JSON.parse(o.data);return{d:c.d||{},q:c.q||{}}}catch(x){return e}};
+CLOUD.checks=async(uid,admin)=>checks(await read('checks/'+uid,await auth()),admin);
+CLOUD.setChecks=(uid,change)=>edit('checks/'+uid,(d,admin)=>change(checks(d,admin)));
+/* 확인 비밀번호(숫자 4자리)는 그대로 두지 않고 바꿔서 저장합니다 */
+CLOUD.pin=async(pin,admin)=>hex(await stretch(pin,'my-island-pin:'+admin,128));
 CLOUD.island=async uid=>{const d=await read('islands/'+uid,await auth());return d&&{data:d.fields.data.stringValue,rev:d.updateTime}};
 CLOUD.kids=async()=>{
   const t=await auth(),q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'members'}],where:{fieldFilter:{field:{fieldPath:'admin'},op:'EQUAL',value:{stringValue:CLOUD.user.uid}}}}})});
-  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true}),CLOUD.play(k.uid).then(p=>k.play=p,()=>{})]);return k}));
+  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true}),CLOUD.play(k.uid).then(p=>k.play=p,()=>{}),CLOUD.checks(k.uid,CLOUD.user.uid).then(c=>k.chk=c,()=>k.noChk=true)]);return k}));
 };
 const join=async(id,r)=>{
   const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
@@ -108,7 +115,7 @@ CLOUD.kidPw=async(k,pw)=>{
   for(old of l.fields.pws.arrayValue.values.map(v=>v.stringValue)){try{m=await sign('signInWithPassword',mail(k.id),old);break}catch(e){if(!wrong(e))throw e}}
   if(!m)throw fail('OLD_KEY');const h=await hard(k.id,pw);await link(m,k.id,l.fields.email.stringValue,[h,old]);await shift(k.id,m,h);
 };
-CLOUD.dropKid=async uid=>{const t=await auth();try{await call(`${DOCS}/mail/${uid}`,{method:'DELETE',headers:bear(t)})}catch(e){console.warn(e.code)}return call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(t)})};
+CLOUD.dropKid=async uid=>{const t=await auth();for(const c of['mail','checks'])try{await call(`${DOCS}/${c}/${uid}`,{method:'DELETE',headers:bear(t)})}catch(e){console.warn(e.code)}return call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(t)})};
 /* 친구에게 보여 주는 섬: shows/{아이디에서 만든 주소}. 꾸민 모습만 있고, 그 아이디로 로그인한 사람만 쓸 수 있습니다 */
 const showOf=id=>'shows/'+mail(id).split('@')[0];
 CLOUD.show=async data=>write(showOf(CLOUD.user.id),{data},await auth());
