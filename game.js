@@ -413,7 +413,7 @@ const bossErr=e=>e.code==='LOGIN_AGAIN'?(who='boss',CLOUD.forget(),gate('login',
 async function bossIn(){
   after=null;first=true;BGM.set(false);home(false);const v=new URLSearchParams(location.search).get('visit');
   if(v)return visitKid(v);
-  close();$('#boss').hidden=false;$('#boss').innerHTML='<p class="wait">아이들 기록을 불러오고 있어요.</p>';await bossLoad();
+  close();$('#boss').hidden=false;$('#boss').innerHTML='<p class="wait">아이들 기록을 불러오고 있어요.</p>';await bossLoad();if($('#boss .rules')&&!D.open&&!toured().includes(CLOUD.user?.uid))tourStart();
 }
 async function bossLoad(){
   if(busyBoss)return;busyBoss=true;
@@ -437,7 +437,7 @@ function kidRow(k){
 }
 function bossDraw(){
   const y=$('#boss').scrollTop;
-  $('#boss').innerHTML=`<div class="in"><header><div><small>관리자 페이지</small><h1>${esc(RULE.name||CLOUD.user.id)}</h1></div><div class="row"><button data-a="bossLoad">새로고침</button><button data-a="account">내 계정</button></div></header>
+  $('#boss').innerHTML=`<div class="in"><header><div><small>관리자 페이지</small><h1>${esc(RULE.name||CLOUD.user.id)}</h1></div><div class="row"><button data-a="tourStart">사용법</button><button data-a="bossLoad">새로고침</button><button data-a="account">내 계정</button></div></header>
   <section><div class="top"><h2>아이들 ${kids.length}명</h2><div class="row"><button class="main" data-a="kidForm" data-v="new">아이디 만들어 주기</button><button data-a="kidForm" data-v="old">쓰던 아이디 연결</button></div></div>
   ${kids.length?`<ul class="kids">${kids.map(kidRow).join('')}</ul>`:'<div class="note">아직 아이가 없어요. 새 아이디를 만들어 주거나, 아이가 이미 쓰는 아이디를 연결해 주세요.</div>'}</section>
   ${kids.length?bossMail():''}
@@ -469,6 +469,69 @@ function letterForm(){
   ${q?`<label for="lpay">해내면 받을 코인</label><div class="row left">${[50,100,200,500].map(n=>`<button data-a="letterPay" data-v="${n}" aria-pressed="${+draft.pay===n}">${n}</button>`).join('')}<span class="amt"><input type="text" inputmode="numeric" id="lpay" maxlength="4" value="${esc(draft.pay)}">코인</span></div>`:''}`+foot('sendLetter','보내기'));
 }
 const keepDraft=()=>{draft.title=$('#ltitle').value;draft.text=$('#ltext').value;if($('#lpay'))draft.pay=$('#lpay').value};
+/* ---------- 관리자 사용법 ----------
+   연습용 아이 하나를 보여 주며 메뉴를 차례로 눌러 봅니다. 아무것도 인터넷에 저장하지 않고, 끝나면 진짜 목록으로 돌아갑니다.
+   q: 비출 곳, box: 열어 둘 창, tap: 직접 눌러 보는 단계, run: 누르면 하는 일 */
+const TBOX={new:()=>ACT.kidForm('new'),kid:()=>kidView(kids[0]),letter:()=>ACT.letterForm()};
+const TOUR=[
+  {t:'관리자 페이지에 오셨어요!',d:'메뉴를 하나씩 눌러 보며 알려 드릴게요. 2분이면 끝나요. 연습용 아이를 보여 드리는 것이라 무엇을 눌러도 저장되지 않아요.'},
+  {q:'[data-a=kidForm][data-v=new]',tap:1,t:'아이디 만들어 주기',d:'아이가 쓸 아이디를 만드는 곳이에요.'},
+  {box:'new',q:'#uid',t:'아이디와 비밀번호 정하기',d:'진짜 이름 대신 별명으로 정해 주세요. 만든 아이디와 비밀번호를 아이에게 알려 주면, 아이가 그걸로 로그인해요.'},
+  {q:'[data-a=kidForm][data-v=old]',t:'쓰던 아이디 연결',d:'아이가 이미 쓰는 아이디가 있으면 여기서 연결해요. 섬과 기록은 그대로 남아요.'},
+  {q:'.kids li',t:'아이들 한눈에 보기',d:'오늘 몇 개를 했는지, 이번 주는 어땠는지, 코인은 얼마나 모았는지 보여요.'},
+  {q:'.kids .act [data-a=kid]',tap:1,t:'미션 체크',d:'부모님이 직접 미션을 체크해 주는 곳이에요.'},
+  {box:'kid',q:'.mkday .mk[aria-pressed=false]',tap:1,run:()=>{const b=D.querySelector('.mkday .mk[aria-pressed=false]');return b&&ACT.mk(b.dataset.v,b)},t:'해낸 미션을 눌러 주세요',d:'아이가 해낸 미션을 누르면 체크돼요.'},
+  {box:'kid',q:'.mkday .mk:nth-of-type(2)',t:'체크됐어요!',d:'코인은 아이가 앱을 열었을 때 들어가요. 잘못 눌렀으면 다시 누르세요. 체크가 취소되고 코인도 돌아가요.'},
+  {box:'kid',q:'[data-a=kidPwForm]',t:'비밀번호를 잊었을 때',d:'아이가 비밀번호를 잊으면 여기서 새로 정해 주세요.'},
+  {q:'[data-a=letterForm]',tap:1,t:'편지 보내기',d:'아이에게 공지나 추가 챌린지를 보내는 곳이에요.'},
+  {box:'letter',q:'.tabs',t:'챌린지와 공지',d:'챌린지는 해내면 코인을 받는 특별 미션이에요. 예를 들면 "할머니께 전화 드리기"가 있어요. 공지는 알려 주기만 하는 편지예요.'},
+  {q:'#rmax',up:'.set',t:'하루 목표 개수',d:'아이가 하루에 정할 수 있는 목표의 최대 개수예요. 여기부터는 모든 아이에게 똑같이 적용돼요.'},
+  {q:'#rpay',up:'.set',t:'미션 코인',d:'미션 하나를 해내면 줄 코인이에요. 바로 아래에서는 하루 미션을 다 했을 때 줄 보너스를 정해요.'},
+  {q:'#rmins',up:'.set',t:'하루 이용 시간',d:'시간이 끝나면 놀이가 멈춰요. 미션 체크와 편지함은 계속 쓸 수 있어요. 0분은 제한 없음이에요.'},
+  {q:'[data-a=how][data-v="1"]',tap:1,t:'미션 체크 방법',d:'하지 않은 미션을 아이가 체크할까 걱정되면 여기서 바꿔요. 부모님만 체크하게 할 수도 있어요.'},
+  {pin:1,q:'#pinset',t:'확인 비밀번호 4자리',d:'아이가 체크할 때 부모님이 넣어 줄 번호예요. 아이가 외우지 못하게 가려서 눌러 주세요.'},
+  {q:'[data-a=allow]',up:'.set',t:'친구 섬 구경',d:'아이디를 아는 친구가 섬을 구경할 수 있게 할지 정해요. 목표와 기록은 보이지 않아요.'},
+  {q:'[data-a=saveRule]',t:'규칙 저장',d:'규칙을 바꾼 뒤에는 꼭 이 버튼을 눌러 주세요. 아이 화면에는 5분 안에 적용돼요.'},
+  {q:'[data-a=account]',t:'내 계정',d:'이메일을 등록해 두면 비밀번호를 잊었을 때 찾을 수 있어요.'},
+  {q:'[data-a=tourStart]',t:'다 배우셨어요!',d:'이 설명은 여기서 언제든 다시 볼 수 있어요.'}];
+let tour=null;
+const toured=()=>{try{const l=JSON.parse(localStorage.getItem('my-island-tour'));return Array.isArray(l)?l:[]}catch(e){return[]}};
+function demoKid(){
+  const G=[['📚','책 읽기'],['🪥','이 닦기'],['🧹','방 정리하기']].map(([icon,name],i)=>({id:'d'+i,icon,name,days:[0,1,2,3,4,5,6],from:plus(today(),-2)})),o={...fresh(),kid:'연습이',isle:'연습 섬',goals:G,start:plus(today(),-2),coins:300};
+  as(o,()=>{freeze();mark(plus(today(),-1),'d0',true);mark(today(),'d0',true);S.coins=300});
+  return{uid:'demo',id:'연습용',demo:true,S:o,at:new Date().toISOString(),chk:{d:{},q:{}},mail:[{id:'dq',kind:'quest',title:'할머니께 전화 드리기',text:'',pay:100,at:today()+'T09:00:00'}]};
+}
+function tourStart(){
+  if(tour||busyBoss)return;const el=document.createElement('div');el.id='tour';tour={n:-1,box:null,real:kids,el};kids=[demoKid()];bossDraw();
+  el.addEventListener('click',e=>{if(e.target.closest('.tcard'))return;const r=tour?.rect;if(r&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)tourNext(tour.n+1)});tourShow(0);
+}
+async function tourNext(n){
+  if(!tour||tour.busy)return;const s=TOUR[tour.n];if(n>tour.n&&s.run){tour.busy=true;await s.run();if(!tour)return;tour.busy=false}
+  n>=TOUR.length?tourEnd():tourShow(Math.max(0,n));
+}
+function tourShow(n){
+  const s=TOUR[n],last=n===TOUR.length-1,{el}=tour;tour.n=n;
+  if((s.box||null)!==tour.box||s.box&&!D.open){tour.box=s.box||null;if(s.box)TBOX[s.box]();else close()}
+  must=!!s.box;ACT.how(s.pin?'1':String(RULE.how));
+  $('#boss').inert=true;for(const c of D.children)if(c!==el)c.inert=true;(s.box?D:document.body).append(el);
+  el.innerHTML=`<div class="tspot"></div><div class="tcard" role="dialog" aria-label="사용법"><small>${n+1} / ${TOUR.length}</small><h3>${s.t}</h3><p>${s.d}</p>${s.tap?'<p class="ttap">👆 밝은 곳을 눌러 보세요</p>':''}<div class="row">${n&&!last?`<button data-a="tourGo" data-v="${n-1}">이전</button>`:''}${last?`<button class="main" data-a="tourEnd">시작하기</button>${tour.real.length?'':'<button data-a="tourMake">첫 아이디 만들기</button>'}`:`<button class="main" data-a="tourGo" data-v="${n+1}">${n?'다음':'좋아요, 볼게요'}</button>`}</div>${last?'':'<button class="tskip" data-a="tourEnd">그만 보기</button>'}</div>`;
+  const q=tourAt();if(q)q.scrollIntoView({block:'center'});else $('#boss').scrollTop=0;if(tourPlace()){q.scrollIntoView({block:'start'});tourPlace()}el.querySelector('button.main').focus({preventScroll:true});
+}
+const tourAt=()=>{const s=TOUR[tour.n],e=s.q&&(s.box?D:$('#boss')).querySelector(s.q);return s.up?e?.closest(s.up):e};
+/* 설명 카드는 아래, 위, 옆 순서로 빈 곳에 놓습니다. 어디에도 자리가 없으면 true */
+function tourPlace(){
+  if(!tour)return;const t=tourAt(),sp=tour.el.querySelector('.tspot'),c=tour.el.querySelector('.tcard'),W0=innerWidth,H=innerHeight,w=c.offsetWidth,h=c.offsetHeight,g=16;
+  if(!t){tour.rect=null;sp.style.cssText=`left:${W0/2}px;top:${H/2}px;width:0;height:0;border:0`;c.style.left=(W0-w)/2+'px';c.style.top=(H-h)/2+'px';return}
+  const b=t.getBoundingClientRect(),r=tour.rect={left:b.left-6,right:b.right+6,top:Math.max(4,b.top-6),bottom:Math.min(H-4,b.bottom+6)};
+  sp.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.right-r.left}px;height:${r.bottom-r.top}px`;
+  const mid=(a,z,m)=>Math.max(8,Math.min(z-m-8,a-m/2)),x0=mid((r.left+r.right)/2,W0,w),y0=mid((r.top+r.bottom)/2,H,h);let full=false;
+  const[x,y]=r.bottom+g+h<=H?[x0,r.bottom+g]:r.top-g-h>=0?[x0,r.top-g-h]:r.right+g+w<=W0?[r.right+g,y0]:r.left-g-w>=0?[r.left-g-w,y0]:(full=true,[x0,r.top>H-r.bottom?8:H-h-8]);c.style.left=x+'px';c.style.top=y+'px';return full;
+}
+function tourEnd(){
+  if(!tour)return;const{el,real,box}=tour;tour=null;el.remove();$('#boss').inert=false;kids=real;if(box)close();must=false;
+  localStorage.setItem('my-island-tour',JSON.stringify([...new Set([...toured(),CLOUD.user.uid])].slice(-20)));bossDraw();$('#boss').scrollTop=0;
+}
+addEventListener('resize',tourPlace);D.addEventListener('scroll',tourPlace);D.addEventListener('close',()=>{if(tour?.box&&!D.open)tourShow(tour.n)});
 let busyMk=false;const kidBy=u=>kids.find(k=>k.uid===u);let cur1=null,made=[];
 function kidView(k){
   cur1=k;const tools=`<div class="row">${k.S?.isle?link(k):''}<button data-a="kidPwForm">새 비밀번호 정해 주기</button><button data-a="drop">연결 끊기</button></div>`;
@@ -551,11 +614,15 @@ async auth(){
   }catch(e){b.disabled=false;er(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');console.warn(e.code)}
 },
 bossLoad(){bossLoad()},
+tourStart(){tourStart()},
+tourGo(v){tourNext(+v)},
+tourEnd(){tourEnd()},
+tourMake(){tourEnd();ACT.kidForm('new')},
 kid(v){const k=kidBy(v);if(k)kidView(k)},
 async mk(v,b){
   const k=cur1,[d,id]=v.split('|'),on=b.getAttribute('aria-pressed')==='true'?0:1;if(busyMk)return;busyMk=true;b.classList.add('wait1');$('#merr').textContent='';
   try{
-    k.chk=await CLOUD.setChecks(k.uid,c=>{const o=d==='q'?c.q:c.d[d]??={},old=plus(today(),-14);o[id]=[on,Math.max(Date.now(),(o[id]?.[1]||0)+1,(k.S.chk[(d==='q'?'q':d)+':'+id]||0)+1)];for(const x in c.d)if(x<old)delete c.d[x];const have=new Set((k.mail||[]).map(l=>l.id));for(const x in c.q)if(!have.has(x))delete c.q[x];return c});
+    const f=c=>{const o=d==='q'?c.q:c.d[d]??={},old=plus(today(),-14);o[id]=[on,Math.max(Date.now(),(o[id]?.[1]||0)+1,(k.S.chk[(d==='q'?'q':d)+':'+id]||0)+1)];for(const x in c.d)if(x<old)delete c.d[x];const have=new Set((k.mail||[]).map(l=>l.id));for(const x in c.q)if(!have.has(x))delete c.q[x];return c};k.chk=k.demo?f(k.chk):await CLOUD.setChecks(k.uid,f);
     k.noChk=false;preview(k);if(D.open&&cur1===k&&$('#merr')){const y=D.scrollTop,op=D.querySelector('details')?.open;kidView(k);const e=D.querySelector('details');if(e&&op)e.open=true;D.scrollTop=y;D.querySelector(`[data-a=mk][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true})}bossDraw();
   }catch(e){console.warn(e.code||e);b.classList.remove('wait1');if(e.code==='LOGIN_AGAIN')bossErr(e);else if($('#merr'))$('#merr').textContent=e.http===403?'저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.':WHY[e.code]||'저장하지 못했어요. 조금 뒤에 다시 해 주세요.'}
   busyMk=false;
