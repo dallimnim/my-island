@@ -155,9 +155,9 @@ async function publish(){
   try{on?await CLOUD.show(d):await CLOUD.hide();localStorage.setItem(k,h)}catch(e){console.warn(e.code||e)}
 }
 const friendBox=()=>{
-  if(!CLOUD.user)return'<h3>친구 섬 놀러 가기</h3><div class="note">로그인하면 친구 섬에 놀러 갈 수 있어요.</div>';
-  if(!RULE.visit)return'<h3>친구 섬 놀러 가기</h3><div class="note">부모님이나 선생님이 꺼 두었어요.</div>';
-  const l=Array.isArray(S.pals)?S.pals:[];return`<h3><label for="pal">친구 섬 놀러 가기</label></h3><div class="row"><input type="text" id="pal" maxlength="10" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="친구 아이디" style="flex:1 1 150px"><button class="main" data-a="pal">놀러 가기</button></div><p class="err" id="palerr" role="alert"></p>
+  if(!CLOUD.user)return'<div class="note">로그인하면 친구 섬에 놀러 갈 수 있어요.</div>';
+  if(!RULE.visit)return'<div class="note">부모님이나 선생님이 꺼 두었어요.</div>';
+  const l=Array.isArray(S.pals)?S.pals:[];return`<p><label for="pal">친구 아이디를 넣으면 그 섬으로 놀러 가요.</label></p><div class="row"><input type="text" id="pal" maxlength="10" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="친구 아이디" style="flex:1 1 150px"><button class="main" data-a="pal">놀러 가기</button></div><p class="err" id="palerr" role="alert"></p>
   ${l.length?`<p class="soft">다녀온 섬</p><div class="sw">${l.map(p=>`<button data-a="palGo" data-v="${esc(p.id)}">${esc(p.name)} <small class="soft">${esc(p.id)}</small></button>`).join('')}</div>`:''}
   <p class="soft">내 아이디는 <b>${esc(CLOUD.user.id)}</b>예요. 친구에게 알려 주면 내 섬에 놀러 올 수 있어요. 비밀번호는 절대 알려 주지 않아요!</p><button data-a="showMe">${S.show===false?'내 섬 보여 주기 켜기':'내 섬 보여 주기 끄기'}</button>`};
 let going=false;
@@ -181,7 +181,7 @@ const playLoad=()=>{const d=today(),k=skey();if(playDay===d+k)return;playDay=d+k
 const locked=()=>!!CLOUD.user&&!isBoss()&&RULE.mins>0&&playDay===today()+skey()&&played>=RULE.mins*60;
 function timeBox(){ /* 편지함 옆의 남은 시간 */
   const e=$('#time'),m=Math.max(0,Math.ceil((RULE.mins*60-played)/60));e.hidden=!RULE.mins||!CLOUD.user||isBoss()||locked()||first&&!watch?.friend||!$('#home').hidden;
-  document.body.classList.toggle('timed',!e.hidden);e.classList.toggle('few',m<=5);e.setAttribute('aria-label',`오늘 남은 시간 ${m}분`);$('#time b').textContent=m+'분';
+  e.classList.toggle('few',m<=5);e.setAttribute('aria-label',`오늘 남은 시간 ${m}분`);$('#time b').textContent=m+'분';
 }
 async function playSend(){if(!CLOUD.user||isBoss()||!RULE.on||played-playSent<5)return;const s=Math.floor(played);playSent=s;try{await CLOUD.setPlay(today(),s)}catch(e){console.warn(e.code||e)}}
 function timeUp(){
@@ -201,7 +201,7 @@ setInterval(playTick,5000);
 /* ---------- 늘 보이는 화면 ---------- */
 const dayCell=([k,r],btn)=>{const c=full(r)?'ok':r.done.length?'part':'',t=full(r)?'★':r.list.length?(k>today()?'·':r.done.length+'/'+r.list.length):'쉼',cls=`day ${c} ${k===today()?'now':''} ${btn&&k===sel?'sel':''}`;return btn?`<button class="${cls}" data-a="day" data-v="${k}" ${canTouch(k)?'':'disabled'}>${DAY[wd(k)]}<i>${t}</i></button>`:`<div class="${cls}">${DAY[wd(k)]}<i>${t}</i></div>`};
 function hud(){
-  timeBox();
+  timeBox();const go=$('#visit');go.hidden=!!watch||first||locked()||!$('#home').hidden||isBoss()||!RULE.visit;go.setAttribute('aria-pressed',sheet==='visit');document.body.classList.toggle('two',$('#time').hidden!==go.hidden);document.body.classList.toggle('three',!$('#time').hidden&&!go.hidden);
   if(watch?.friend){$('#dock').hidden=$('#mail').hidden=true;document.body.classList.remove('open');$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?'방':'섬'}</b></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><button class="main" data-a="goHome">내 섬으로</button></div>`;return}
   const n=unread().length+(S.mail.tut?0:1);$('#mail').hidden=!!watch||first||!$('#home').hidden;$('#mail').setAttribute('aria-pressed',sheet==='mail');$('#mail').setAttribute('aria-label',n?`편지함, 새 편지 ${n}통`:'편지함');$('#mail span').textContent=n||'';
   if(watch){$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?'방':'섬'}</b><span class="money">${coin(S.coins)}</span></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><a class="btn" href="./">관리자 페이지로</a></div>`;return}
@@ -247,10 +247,11 @@ closet(){
   const l=S.look,opt=(k,t)=>`<h3>${t}</h3><div class="sw">${LOOK[k].map((v,i)=>v[0]==='#'?`<button class="c" style="background:${v}" data-a="wear" data-v="${k}:${i}" aria-label="${t} ${i+1}" aria-pressed="${l[k]===i}"></button>`:`<button data-a="wear" data-v="${k}:${i}" aria-pressed="${l[k]===i}">${v}</button>`).join('')}</div>`;
   return head('옷장')+`<button data-a="shuffle">아무거나 입어 보기</button>`+opt('hair','머리 모양')+opt('hairColor','머리 색')+opt('skin','피부색')+opt('hat','모자')+opt('glasses','안경')+opt('top','윗옷 색')+opt('pattern','윗옷 무늬')+opt('bottomType','아래옷')+opt('bottom','아래옷 색')+opt('bag','등에 메기')+opt('roof','우리 집 지붕 색')},
 friends(){
-  return head('섬 친구들')+friendBox()+`<h3>내 섬의 친구들</h3>${''}${S.eggs.map((e,i)=>`<div class="note egg">${pic(0,e.sp,e.shiny)}<div style="flex:1">알이 꿈틀거려요!</div><button class="main" data-a="knock" data-v="${i}">톡톡</button></div>`).join('')}
+  return head('섬 친구들')+`${S.eggs.map((e,i)=>`<div class="note egg">${pic(0,e.sp,e.shiny)}<div style="flex:1">알이 꿈틀거려요!</div><button class="main" data-a="knock" data-v="${i}">톡톡</button></div>`).join('')}
   ${S.friends.length?`<div class="fr">${S.friends.map((f,i)=>`<button data-a="visit" data-v="${i}">${pic(grown(f),f.sp,f.shiny)}${esc(f.name)}<small>${STAGE[grown(f)]}</small></button>`).join('')}</div>`:'<div class="note">아직 친구가 없어요. 일주일 미션을 모두 해내면 알이 하나 찾아와요.</div>'}
   <p class="soft">친구는 하루 미션을 모두 끝낸 날이 쌓이면 자라요. (${KID_AT}일: 어린이, ${CAPTAIN_AT}일: 탐험대장)</p>
   <h3>아직 못 만난 친구</h3><div class="fr">${SP.map((n,i)=>S.friends.some(f=>f.sp===i)?'':`<div class="no">${pic(2,i)}???</div>`).join('')||'<p>모두 만났어요!</p>'}</div>`},
+visit(){return head('친구 섬 놀러 가기')+friendBox()},
 mail(){
   const row=l=>{const q=l.kind==='quest',s=S.mail[l.id],done=s&&s.d;return`<div class="letter ${q?'quest':''} ${done?'did':''}"><small>${q?'챌린지':'공지'} · ${+l.at.slice(5,7)}월 ${+l.at.slice(8,10)}일${newMail.has(l.id)?' <b class="new">새 편지</b>':''}</small><b class="lt">${esc(l.title)}</b>${l.text?`<p>${esc(l.text)}</p>`:''}${q?done?`<p class="ok">✓ 해냈어요! ${(s.p||0).toLocaleString('ko-KR')}코인을 받았어요</p>`:`<div class="row"><span class="money">${coin(l.pay)}</span><button class="main" data-a="quest" data-v="${esc(l.id)}">해냈어요!</button></div>`:''}</div>`};
   const l=[...MAIL].reverse(),open=l.filter(x=>x.kind==='quest'&&!S.mail[x.id]?.d);
@@ -307,7 +308,7 @@ function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim()
 const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_MAIL:'이 이메일로 등록한 아이디가 없어요. 다른 이메일로 등록했는지 확인해 주세요.',MAIL_PW:'메일의 링크에서 정한 비밀번호와 달라요. 다시 확인해 주세요.',INVALID_EMAIL:'이메일 주소를 다시 확인해 주세요.',RESET_PASSWORD_EXCEED_LIMIT:'메일을 너무 많이 보냈어요. 조금 뒤에 다시 해 주세요.',QUOTA_EXCEEDED:'오늘 보낼 수 있는 메일을 다 썼어요. 내일 다시 해 주세요.',OLD_KEY:'이 아이디의 비밀번호를 바꿀 수 없어요. 어른에게 알려 주세요.',NOT_BOSS:"아이가 쓰는 아이디예요. 창을 닫고 '내 섬으로 가기'를 눌러 주세요.",ALREADY:'이미 목록에 있는 아이예요.',TAKEN:'이미 다른 관리자와 연결된 아이디예요.',IS_BOSS:'관리자 아이디는 아이로 연결할 수 없어요.',PERMISSION_DENIED:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',Missing:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
 let mode='signup',who='kid',found=null;
 const seen=()=>{try{return JSON.parse(localStorage.getItem('my-island-ids'))||[]}catch(e){return[]}},remember=()=>localStorage.setItem('my-island-ids',JSON.stringify([...new Set([CLOUD.user.id,...seen()])].slice(0,8)));
-function home(v){$('#home').hidden=!v;if(v){$('#stop').hidden=true;wasUp=false;$('#hud').hidden=$('#dock').hidden=$('#mail').hidden=$('#time').hidden=true;BGM.play('isle')}}
+function home(v){$('#home').hidden=!v;if(v){$('#stop').hidden=true;wasUp=false;$('#hud').hidden=$('#dock').hidden=$('#mail').hidden=$('#time').hidden=$('#visit').hidden=true;BGM.play('isle')}}
 const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='',id='upw')=>`<div class="pw"><input type="password" id="${id}" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
 /* 새 비밀번호는 두 번 받아서 같은지 봅니다 */
 const pwTwice=t=>`<label for="upw">${t}</label>${pwBox(true,'6글자 이상')}<label for="upw2">${t} 한 번 더</label>${pwBox(true,'똑같이 한 번 더 써 주세요','upw2')}`;
@@ -575,7 +576,7 @@ check(v){
 pal(){palGo($('#pal').value)},
 palGo(v){palGo(v)},
 goHome(){goHome()},
-showMe(){S.show=S.show===false;save();open('friends');publish();toast(S.show?'이제 친구가 놀러 올 수 있어요.':'이제 내 섬이 보이지 않아요.')},
+showMe(){S.show=S.show===false;save();open('visit');publish();toast(S.show?'이제 친구가 놀러 올 수 있어요.':'이제 내 섬이 보이지 않아요.')},
 ride(){const f=ride;ride=null;close();f?.()},
 seat(){W.up()},
 tryIt(k){
@@ -583,6 +584,7 @@ tryIt(k){
   else if(k==='put'){if(Object.keys(S.bag).length)decoStart();else{open('shop');toast('먼저 물건을 하나 사 볼까요?')}}else if(k==='walk')go1('가고 싶은 땅을 톡 눌러 보세요!');else if(k==='room')go1(inRoom?'벌써 내 방에 있어요. 밖으로 나갔다가 다시 와 보세요!':'집을 톡 눌러 보세요!');
   else if([...S.placed,...S.room.placed].some(p=>USE[p.k]||USE[p.k.split('_')[0]]))go1('놓아 둔 의자나 탈것을 톡 눌러 보세요!');else{shopCat='tree';open('shop');toast('그루터기를 사서 놓아 볼까요?')}
 },
+trip(){if(decoOn){settle();ACT.decoEnd();if(D.open)return}open(sheet==='visit'?'':'visit')},
 mail(){if(decoOn){settle();ACT.decoEnd();if(D.open)return}open(sheet==='mail'?'':'mail');if(sheet)pullRule()},
 quest(id){const l=MAIL.find(l=>l.id===id);if(!l||S.mail[id]?.d)return open('mail');ask(`<h2>챌린지를 해냈나요?</h2><div class="note"><b>${esc(l.title)}</b></div><p>정말 다 했을 때만 눌러요. 부모님이나 선생님도 볼 수 있어요.</p><div class="row"><button class="main" data-a="questYes" data-v="${esc(id)}">네, 해냈어요!</button><button data-a="close">아직이에요</button></div>`)},
 questYes(id){
