@@ -39,6 +39,15 @@ service cloud.firestore {
         && request.resource.data.pay is int && request.resource.data.pay >= 1 && request.resource.data.pay <= 1000
         && request.resource.data.bonus is int && request.resource.data.bonus >= 0 && request.resource.data.bonus <= 1000;
     }
+    // 편지함: 관리자가 쓰고, 연결된 아이는 읽기만 합니다.
+    match /mail/{uid} {
+      allow get: if me() == uid || bossOf(uid);
+      allow create, update: if bossOf(uid)
+        && request.resource.data.keys().hasOnly(['admin', 'data'])
+        && request.resource.data.admin == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 60000;
+      allow delete: if bossOf(uid);
+    }
     // 아이와 관리자 연결: 아이 아이디로 로그인해야 만들 수 있고, 관리자만 끊습니다.
     match /members/{uid} {
       allow get: if me() == uid || (request.auth != null && resource.data.admin == request.auth.uid);

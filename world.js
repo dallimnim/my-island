@@ -107,6 +107,8 @@ const KEYS=Object.keys(ITEMS);
 /* 바닥에 깔리는 물건: 위에 다른 물건을 올릴 수 있습니다 */
 const FLAT=new Set(['path','picnic','rug','starrug']);
 const ROOM={wall:['크림 줄무늬','하늘 구름','분홍 물방울','민트 별','숲속 나뭇잎','밤하늘'],floor:['나무 마루','체크 타일','분홍 카펫','초록 잔디','하늘 카펫']};
+/* 벽지와 바닥의 값. 0은 처음부터 가지고 있는 것 */
+const PAPER={wall:[0,0,200,200,250,400],floor:[0,0,200,250,250]};
 
 /* ---------- 주인공 ---------- */
 const LOOK={
@@ -254,6 +256,8 @@ const FLOORTEX=[
   (g,s)=>{g.fillStyle='#8fcf72';g.fillRect(0,0,s,s);g.fillStyle='#82c265';for(let i=0;i<30;i++){g.beginPath();g.arc((i*197)%s,(i*131)%s,s*.03,0,7);g.fill()}},
   (g,s)=>{g.fillStyle='#a8cdee';g.fillRect(0,0,s,s);g.fillStyle='#b8d8f3';for(let i=0;i<4;i++)g.fillRect(i*s/4,0,s/8,s)}];
 function stars(g,s,c,l){g.fillStyle=c;for(const[x,y,r]of l){g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,k=(i%2?.45:1)*r*s;g.lineTo(x*s+Math.cos(a)*k,y*s+Math.sin(a)*k)}g.fill()}}
+/* 상점에 보여 줄 벽지와 바닥 그림 */
+const swatches={};W.swatch=(k,i)=>swatches[k+i]??=(()=>{const c=document.createElement('canvas');c.width=c.height=128;(k==='wall'?WALLTEX:FLOORTEX)[i](c.getContext('2d'),128);return c.toDataURL()})();
 W.style=(wall,floor)=>{
   if(room){scene.remove(room);room.traverse(m=>{if(m.isMesh){m.geometry.dispose();if(m.material!==mat){m.material.map?.dispose();m.material.dispose()}}})}
   room=new THREE.Group();walls=[];exits=[];const H=3.4,ft=canvasTex(256,FLOORTEX[floor]||FLOORTEX[0]);ft.repeat.set(RW,RD);

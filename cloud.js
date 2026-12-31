@@ -76,11 +76,23 @@ CLOUD.role=v=>{CLOUD.user.role=v;keep()};
 CLOUD.group=async()=>{const d=await read('groups/'+CLOUD.user.uid,await auth());return d&&dec(d)};
 CLOUD.setGroup=async g=>write('groups/'+CLOUD.user.uid,g,await auth());
 /* 아이에게 적용되는 규칙. 관리자가 없으면 null */
-CLOUD.rule=async()=>{const t=await auth(),m=await read('members/'+CLOUD.user.uid,t);if(!m)return null;const g=await read('groups/'+dec(m).admin,t);return g&&dec(g)};
+CLOUD.rule=async()=>{const t=await auth(),m=await read('members/'+CLOUD.user.uid,t);if(!m)return null;const admin=dec(m).admin,g=await read('groups/'+admin,t);return g&&{...dec(g),admin}};
+/* 편지함: mail/{아이 uid}. 관리자가 쓰고 아이는 읽기만 합니다. 읽음과 달성 기록은 아이의 섬에 저장됩니다 */
+const MAX_MAIL=50,letters=(d,admin)=>{if(!d)return[];const o=dec(d);if(o.admin!==admin)return[];try{const l=JSON.parse(o.data);return Array.isArray(l)?l:[]}catch(e){return[]}};
+CLOUD.letters=async(uid,admin)=>letters(await read('mail/'+uid,await auth()),admin);
+/* change: 지금 편지 목록을 받아 새 목록을 돌려주는 함수. 그사이 다른 기기에서 바꿨으면 다시 읽고 한 번 더 합니다 */
+CLOUD.setLetters=async(uid,change)=>{
+  const t=await auth(),admin=CLOUD.user.uid;
+  for(let n=0;;n++){
+    const d=await read('mail/'+uid,t),l=change(letters(d,admin)).slice(-MAX_MAIL);
+    try{await write('mail/'+uid+'?'+(d?'currentDocument.updateTime='+encodeURIComponent(d.updateTime):'currentDocument.exists=false'),{admin,data:JSON.stringify(l)},t);return l}
+    catch(e){if(n>1||!(e.http===409||e.http===404||e.status==='FAILED_PRECONDITION'))throw e}
+  }
+};
 CLOUD.island=async uid=>{const d=await read('islands/'+uid,await auth());return d&&{data:d.fields.data.stringValue,rev:d.updateTime}};
 CLOUD.kids=async()=>{
   const t=await auth(),q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'members'}],where:{fieldFilter:{field:{fieldPath:'admin'},op:'EQUAL',value:{stringValue:CLOUD.user.uid}}}}})});
-  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};try{k.isle=await CLOUD.island(k.uid)}catch(e){k.bad=true}return k}));
+  return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true})]);return k}));
 };
 const join=async(id,r)=>{
   const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
@@ -96,7 +108,7 @@ CLOUD.kidPw=async(k,pw)=>{
   for(old of l.fields.pws.arrayValue.values.map(v=>v.stringValue)){try{m=await sign('signInWithPassword',mail(k.id),old);break}catch(e){if(!wrong(e))throw e}}
   if(!m)throw fail('OLD_KEY');const h=await hard(k.id,pw);await link(m,k.id,l.fields.email.stringValue,[h,old]);await shift(k.id,m,h);
 };
-CLOUD.dropKid=async uid=>call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(await auth())});
+CLOUD.dropKid=async uid=>{const t=await auth();try{await call(`${DOCS}/mail/${uid}`,{method:'DELETE',headers:bear(t)})}catch(e){console.warn(e.code)}return call(`${DOCS}/members/${uid}`,{method:'DELETE',headers:bear(t)})};
 const doc=()=>`https://firestore.googleapis.com/v1/projects/${CLOUD_CONFIG.projectId}/databases/(default)/documents/islands/${CLOUD.user.uid}`;
 /* 저장된 섬: {data, rev} 또는 없으면 null */
 CLOUD.get=async()=>{

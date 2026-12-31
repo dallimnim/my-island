@@ -1,5 +1,5 @@
 /* 상점 물건들. 한 줄이 물건 하나: it(번호, 이름, 분류, 값, 칸 수, 부딪히는 반지름, 그리기) */
-const CATS={tree:'나무',flower:'꽃과 풀',garden:'정원',rug:'길과 러그',play:'놀이터',build:'건물과 탈것',furn:'가구',deco:'방 소품',food:'간식과 파티',season:'특별한 것'};
+const CATS={tree:'나무',flower:'꽃과 풀',garden:'정원',rug:'길과 러그',play:'놀이터',build:'건물과 탈것',furn:'가구',deco:'방 소품',paper:'벽지와 바닥',food:'간식과 파티',season:'특별한 것'};
 const SHOP={};
 {
 const PI=Math.PI,H=PI/2,W1='#ffffff',orange='#f59a3c',green='#6cbf7b',purple='#9b7fd1',gold='#f7c12e',ink='#3a3f45',steel='#c9d2d6',brick='#c9705a';
