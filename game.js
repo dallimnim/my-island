@@ -372,7 +372,7 @@ async function enterCloud(pw,to){
   const r=await pull(true);if(r==='login')return;if(r==='choose')return home(false);
   if(r==='error'&&first)return ask('<h2>섬을 불러오지 못했어요</h2><p>인터넷 연결을 확인해 주세요.</p><div class="row"><button class="main" data-a="retry">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>',false,true);
   if(first&&r!=='error'&&!to){let g=null;try{g=await CLOUD.group()}catch(e){}if(g){CLOUD.role('boss');return bossIn()}}
-  await pullRule();playLoad();
+  enlist(0);await pullRule();playLoad();
   let bad=false;if(to&&r!=='error')try{await CLOUD.setMail(pw,to)}catch(e){bad=true;console.warn(e.code||e)}
   if(CLOUD.user.mail&&S.finder!==3){S.finder=3;save(first)} /* 3: 이메일 등록함 */
   if(bad)toast('이메일은 아직 등록하지 못했어요. 기록 화면에서 다시 해 주세요.');
@@ -411,18 +411,22 @@ let bub=-1,bt;W.on.friend=i=>{const f=S.friends[i];if(!f)return;bub=i;$('#bubble
 const follow=()=>{requestAnimationFrame(follow);if(bub<0||!W.screen)return;const p=W.screen(bub);if(p){$('#bubble').style.left=Math.max(120,Math.min(innerWidth-120,p[0]))+'px';$('#bubble').style.top=Math.max(80,p[1])+'px'}};follow();
 
 /* ---------- 관리자 페이지 ---------- */
-let kids=[],busyBoss=false;
+let kids=[],busyBoss=false,joins=null;
+/* 가입자 수: 사이트 주인의 관리자 페이지에만 보입니다 */
+const isOwner=()=>!!SITE_OWNER&&CLOUD.user?.uid===SITE_OWNER,enlist=boss=>CLOUD.enlist(today(),boss).catch(e=>console.warn(e.code||e)),num=n=>n.toLocaleString('ko-KR');
+const joinBox=()=>!isOwner()||tour?'':`<section class="joins"><h2>마이 코지월드 가입자</h2>${!joins?'<div class="note">가입자 수를 불러오지 못했어요. 인터넷 연결과 Firebase 규칙을 확인하고 새로고침을 눌러 주세요.</div>':`<div class="stats"><div><strong>${num(joins.all)}</strong>모두</div><div><strong>${num(joins.boss)}</strong>부모님 · 선생님</div><div><strong>${num(joins.all-joins.boss)}</strong>아이</div></div><p><b>새로 가입</b> 오늘 ${num(joins.now)}명 · 최근 7일 ${num(joins.seven)}명</p><p class="soft">이 숫자는 나에게만 보여요. 전에 가입한 아이디는 앱을 다시 열 때 더해져요.</p>`}</section>`;
 const as=(o,f)=>{const k=S;S=o;try{return f()}finally{S=k}}; /* 다른 아이의 기록으로 계산하기 */
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':m<43200?Math.floor(m/1440)+'일 전':key(new Date(t)).replace(/-/g,'.')};
 const bossErr=e=>e.code==='LOGIN_AGAIN'?(who='boss',CLOUD.forget(),gate('login','로그인한 지 오래됐어요. 다시 로그인해 주세요.')):toast(WHY[e.code]||'지금은 할 수 없어요. 조금 뒤에 다시 해 주세요.');
 async function bossIn(){
+  enlist(1);
   after=null;first=true;BGM.set(false);home(false);const v=new URLSearchParams(location.search).get('visit');
   if(v)return visitKid(v);
   close();$('#boss').hidden=false;$('#boss').innerHTML='<p class="wait">아이들 기록을 불러오고 있어요.</p>';await bossLoad();if($('#boss .rules')&&!D.open&&!toured().includes(CLOUD.user?.uid))tourStart();
 }
 async function bossLoad(){
   if(busyBoss)return;busyBoss=true;
-  try{const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze);preview(k)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));bossDraw()}
+  try{const J=isOwner()?CLOUD.joins(today(),plus(today(),-6)).catch(e=>{console.warn(e.code||e);return null}):null;const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze);preview(k)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));joins=await J;bossDraw()}
   catch(e){console.warn(e.code||e);if(e.code==='LOGIN_AGAIN')bossErr(e);else $('#boss').innerHTML=`<div class="wait"><p>${WHY[e.code]||'불러오지 못했어요.'}</p><button class="main" data-a="bossLoad">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>`}
   busyBoss=false;
 }
@@ -443,7 +447,7 @@ function kidRow(k){
 function bossDraw(){
   const y=$('#boss').scrollTop;
   $('#boss').innerHTML=`<div class="in"><header><div><small>관리자 페이지</small><h1>${esc(RULE.name||CLOUD.user.id)}</h1></div><div class="row"><button data-a="tourStart">사용법</button><button data-a="bossLoad">새로고침</button><button data-a="account">내 계정</button></div></header>
-  <section><div class="top"><h2>아이들 ${kids.length}명</h2><div class="row"><button class="main" data-a="kidForm" data-v="new">아이디 만들어 주기</button><button data-a="kidForm" data-v="old">쓰던 아이디 연결</button></div></div>
+  ${joinBox()}  <section><div class="top"><h2>아이들 ${kids.length}명</h2><div class="row"><button class="main" data-a="kidForm" data-v="new">아이디 만들어 주기</button><button data-a="kidForm" data-v="old">쓰던 아이디 연결</button></div></div>
   ${kids.length?`<ul class="kids">${kids.map(kidRow).join('')}</ul>`:'<div class="note">아직 아이가 없어요. 새 아이디를 만들어 주거나, 아이가 이미 쓰는 아이디를 연결해 주세요.</div>'}</section>
   ${kids.length?bossMail():''}
   <section class="rules"><h2>미션과 코인 규칙</h2><p class="soft">위의 모든 아이에게 똑같이 적용돼요.</p>
@@ -653,7 +657,7 @@ unsendYes(v){ACT.busy(async()=>{for(const k of kids)if((k.mail||[]).some(l=>l.id
 kidForm(v){made=[];kidForm(v)},
 addKid(){
   const id=CLOUD.tidy($('#uid').value),pw=$('#upw').value,n=mode==='new';if(!CLOUD.okId(id))return oops('#uid','아이디는 한글, 영어, 숫자로 2~10글자예요.');if(!pwOk())return;
-  ACT.busy(async()=>{await(n?CLOUD.makeKid:CLOUD.addKid)(id,pw);if(n){made.unshift([id,pw]);kidForm('new');$('#uid').focus()}else close();toast(n?id+' 아이디를 만들었어요.':id+' 아이를 연결했어요.');bossLoad()});
+  ACT.busy(async()=>{await(n?CLOUD.makeKid:CLOUD.addKid)(id,pw,today());if(n){made.unshift([id,pw]);kidForm('new');$('#uid').focus()}else close();toast(n?id+' 아이디를 만들었어요.':id+' 아이를 연결했어요.');bossLoad()});
 },
 kidPwForm(){authBox(top2('h1','새 비밀번호 정해 주기')+`<p><b>${esc(nick(cur1))}</b> (${esc(cur1.id)})의 비밀번호를 바꿔요. 아이는 새 비밀번호로 다시 로그인해야 해요.</p>${pwTwice('새 비밀번호')}`+foot('kidPw','바꾸기'))},
 kidPw(){if(!pwOk())return;ACT.busy(async()=>{await CLOUD.kidPw(cur1,$('#upw').value);close();toast('새 비밀번호로 바꿨어요.')})},
@@ -671,7 +675,7 @@ async saveRule(v,b){
   const g={name:$('#rname').value.trim()||RULE.name||CLOUD.user.id,max:parseInt($('#rmax').textContent),pay,bonus,...(mins?{mins}:{}),...(visit?{}:{visit}),...(how?{how}:{}),...(pin?{pin}:{})}; /* 기본값은 적지 않습니다 */b.disabled=true;
   try{await CLOUD.setGroup(g);RULE=ruleOf(g);bossDraw();toast('규칙을 저장했어요.')}catch(e){b.disabled=false;if(e.http===403)er('저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.');else bossErr(e)}
 },
-account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>`,true)},
+account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div><p class="soft">계정 번호 <span class="uid">${esc(CLOUD.user.uid)}</span></p>`,true)},
 retry(){enterCloud()},
 async logout(){
   if(isBoss())return ACT.logoutYes();

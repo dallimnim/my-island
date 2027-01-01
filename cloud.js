@@ -20,12 +20,12 @@ const AUTH=k=>`https://identitytoolkit.googleapis.com/v1/accounts:${k}?key=${K}`
 const utf=s=>new TextEncoder().encode(s);
 const stretch=async(s,salt,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf(salt),iterations:200000},await crypto.subtle.importKey('raw',utf(s),'PBKDF2',false,['deriveBits']),n));
 const sign=(kind,email,password)=>post(AUTH(kind),{email,password,returnSecureToken:true}),wrong=e=>/CREDENTIALS|NOT_FOUND|INVALID_PASSWORD/.test(e.code);
-function use(id,r){token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;const o=CLOUD.user?.uid===r.localId?CLOUD.user:{};CLOUD.user={uid:r.localId,id,rt:r.refreshToken,mail:o.mail,role:o.role};keep()}
+function use(id,r){token=r.idToken;until=Date.now()+(+r.expiresIn-120)*1000;const o=CLOUD.user?.uid===r.localId?CLOUD.user:{};CLOUD.user={uid:r.localId,id,rt:r.refreshToken,mail:o.mail,role:o.role,joined:o.joined,fresh:o.fresh};keep()}
 /* 아이가 쓴 비밀번호 대신, 거기서 만든 긴 글자를 보냅니다. 관리자가 저장된 내용을 봐도 원래 비밀번호는 보이지 않습니다 */
 const hard=async(id,pw)=>'v2-'+hex(await stretch(pw,'my-island-pw:'+id,256));
 /* 예전에 만든 아이디는 비밀번호를 그대로 보냈으므로 두 가지를 차례로 해 봅니다 */
 async function me(id,pw){const h=await hard(id,pw);try{return{h,r:await sign('signInWithPassword',mail(id),h)}}catch(e){if(!wrong(e))throw e}return{h,old:true,r:await sign('signInWithPassword',mail(id),pw)}}
-CLOUD.signup=async(id,pw)=>use(id,await sign('signUp',mail(id),await hard(id,pw)));
+CLOUD.signup=async(id,pw)=>{use(id,await sign('signUp',mail(id),await hard(id,pw)));CLOUD.user.fresh=1;keep()};
 CLOUD.login=async(id,pw)=>use(id,(await me(id,pw)).r);
 /* 이메일로 찾기: links/{uid}에 이메일과 아이디를 적어 둡니다. 그 이메일의 메일을 열어 본 사람만 읽을 수 있습니다(firestore.rules).
    메일 주소로 된 계정은 메일 확인에만 쓰고, 형제가 부모님 이메일 하나를 같이 쓸 수 있습니다. */
@@ -101,11 +101,16 @@ CLOUD.kids=async()=>{
   const t=await auth(),q=await call(`${DOCS}:runQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'members'}],where:{fieldFilter:{field:{fieldPath:'admin'},op:'EQUAL',value:{stringValue:CLOUD.user.uid}}}}})});
   return Promise.all(q.filter(x=>x.document).map(async({document:d})=>{const k={uid:d.name.split('/').pop(),id:dec(d).id};await Promise.all([CLOUD.island(k.uid).then(r=>k.isle=r,()=>k.bad=true),CLOUD.letters(k.uid,CLOUD.user.uid).then(l=>k.mail=l,()=>{k.mail=[];k.noMail=true}),CLOUD.play(k.uid).then(p=>k.play=p,()=>{}),CLOUD.checks(k.uid,CLOUD.user.uid).then(c=>k.chk=c,()=>k.noChk=true)]);return k}));
 };
+/* 가입 명부: joins/{uid}. 가입한 날(명부가 생기기 전에 가입했으면 빈칸)과 관리자인지만 적습니다. 사이트 주인만 세어 볼 수 있습니다 */
+const enlist=async(uid,o,t)=>{try{await write(`joins/${uid}?currentDocument.exists=false`,o,t)}catch(e){if(e.http!==409&&e.status!=='FAILED_PRECONDITION')throw e}};
+CLOUD.enlist=async(d,boss)=>{const u=CLOUD.user;if(!u||u.joined)return;await enlist(u.uid,{d:u.fresh?d:'',boss},await auth());if(CLOUD.user===u){u.joined=1;delete u.fresh;keep()}};
+const count=async(t,w)=>{const r=await call(`${DOCS}:runAggregationQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredAggregationQuery:{aggregations:[{alias:'n',count:{}}],structuredQuery:{from:[{collectionId:'joins'}],...(w?{where:{fieldFilter:{field:{fieldPath:w[0]},op:w[1],value:w[2]}}}:{})}}})});return+r[0].result.aggregateFields.n.integerValue};
+CLOUD.joins=async(day,week)=>{const t=await auth(),[all,boss,now,seven]=await Promise.all([count(t),count(t,['boss','EQUAL',{integerValue:'1'}]),count(t,['d','EQUAL',{stringValue:day}]),count(t,['d','GREATER_THAN_OR_EQUAL',{stringValue:week}])]);return{all,boss,now,seven}};
 const join=async(id,r)=>{
   const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
   await write('members/'+r.localId,{admin:CLOUD.user.uid,id},r.idToken);
 };
-CLOUD.makeKid=async(id,pw)=>{const h=await hard(id,pw),r=await sign('signUp',mail(id),h);await link(r,id,'',[h]);await join(id,r)};
+CLOUD.makeKid=async(id,pw,d)=>{const h=await hard(id,pw),r=await sign('signUp',mail(id),h);await link(r,id,'',[h]);await join(id,r);enlist(r.localId,{d,boss:0},r.idToken).catch(e=>console.warn(e.code))};
 CLOUD.addKid=async(id,pw)=>{
   const m=await me(id,pw);if(m.r.localId===CLOUD.user.uid||await read('groups/'+m.r.localId,m.r.idToken))throw fail('IS_BOSS');
   const r=m.old?await shift(id,m.r,m.h):m.r,l=await read('links/'+r.localId,r.idToken);await link(r,id,l?.fields.email.stringValue||'',[m.h]);await join(id,r);
