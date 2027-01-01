@@ -9,7 +9,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/members/$(uid)).data.admin == request.auth.uid;
     }
     // 사이트 주인: config.js의 SITE_OWNER와 같은 계정 번호
-    function siteOwner() { return me() == 'OWNER_UID'; }
+    function siteOwner() { return me() == 'moNAzSXlWKhwVg3bAk0MuG62aYs2'; }
     // 가입 명부: 가입할 때 본인이 한 번만 적고, 사이트 주인만 세어 봅니다. 이름이나 아이디는 들어 있지 않습니다.
     match /joins/{uid} {
       allow list: if siteOwner();

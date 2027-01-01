@@ -4,4 +4,4 @@
 const CLOUD_CONFIG={apiKey:'AIzaSyAxBfpCv5fUkCqYMTIbH5baPdB4BRUZoh8',projectId:'my-island-96c5a'};
 /* 사이트 주인의 계정 번호. 이 계정의 관리자 페이지에만 가입자 수가 보입니다. firestore.rules의 siteOwner와 같아야 합니다.
    번호만으로는 로그인할 수 없습니다. */
-const SITE_OWNER='';
+const SITE_OWNER='moNAzSXlWKhwVg3bAk0MuG62aYs2';
