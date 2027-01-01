@@ -299,7 +299,7 @@ log(){
   <div class="top"><button data-a="cal" data-v="-1">이전</button><b>${y}년 ${m+1}월</b><button data-a="cal" data-v="1" ${cal>=0?'disabled':''}>다음</button></div><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
   <h3><label for="promise">한 달을 다 해내면 받을 약속</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?'이번 약속을 이뤘어요!':i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 약속을 받아요.`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">부모님과 함께 정해요. 한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="예: 가족 영화 내가 고르기" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
   <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div>
-  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||(S.finder===3?'등록했어요':'비밀번호를 잊을 때를 대비해 등록해 두세요')}</small></div><button data-a="mailForm">${S.finder===3?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${RULE.on?`<p class="soft">${RULE.name?`<b>${esc(RULE.name)}</b>에 들어 있어요. `:''}부모님이나 선생님이 목표와 기록, 섬을 볼 수 있어요.</p>`:''}`:''}
+  ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||(S.finder===3?'등록했어요':'비밀번호를 잊을 때를 대비해 등록해 두세요')}</small></div><button data-a="mailForm">${S.finder===3?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${appRow()}${RULE.on?`<p class="soft">${RULE.name?`<b>${esc(RULE.name)}</b>에 들어 있어요. `:''}부모님이나 선생님이 목표와 기록, 섬을 볼 수 있어요.</p>`:''}`:''}
   <h3>보호자용</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
 };
 
@@ -343,7 +343,7 @@ function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim()
 const WHY={EMAIL_EXISTS:'이미 있는 아이디예요. 다른 아이디를 써 볼까요?',INVALID_LOGIN_CREDENTIALS:'아이디나 비밀번호가 달라요.',EMAIL_NOT_FOUND:'아이디나 비밀번호가 달라요.',INVALID_PASSWORD:'아이디나 비밀번호가 달라요.',WEAK_PASSWORD:'비밀번호는 6글자 이상이에요.',TOO_MANY_ATTEMPTS_TRY_LATER:'여러 번 틀렸어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷에 연결되지 않았어요.',ADMIN_ONLY_OPERATION:'지금은 새 가입이 꺼져 있어요. 부모님께 물어보세요.',NO_MAIL:'이 이메일로 등록한 아이디가 없어요. 다른 이메일로 등록했는지 확인해 주세요.',MAIL_PW:'메일의 링크에서 정한 비밀번호와 달라요. 다시 확인해 주세요.',INVALID_EMAIL:'이메일 주소를 다시 확인해 주세요.',RESET_PASSWORD_EXCEED_LIMIT:'메일을 너무 많이 보냈어요. 조금 뒤에 다시 해 주세요.',QUOTA_EXCEEDED:'오늘 보낼 수 있는 메일을 다 썼어요. 내일 다시 해 주세요.',OLD_KEY:'이 아이디의 비밀번호를 바꿀 수 없어요. 어른에게 알려 주세요.',NOT_BOSS:"아이가 쓰는 아이디예요. 창을 닫고 '내 섬으로 가기'를 눌러 주세요.",ALREADY:'이미 목록에 있는 아이예요.',TAKEN:'이미 다른 관리자와 연결된 아이디예요.',IS_BOSS:'관리자 아이디는 아이로 연결할 수 없어요.',PERMISSION_DENIED:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',Missing:'저장할 권한이 없어요. Firebase 규칙을 확인해 주세요.',USER_DISABLED:'지금은 쓸 수 없는 아이디예요.'};
 let mode='signup',who='kid',found=null;
 const seen=()=>{try{return JSON.parse(localStorage.getItem('my-island-ids'))||[]}catch(e){return[]}},remember=()=>localStorage.setItem('my-island-ids',JSON.stringify([...new Set([CLOUD.user.id,...seen()])].slice(0,8)));
-function home(v){$('#home').hidden=!v;if(v){$('#stop').hidden=true;wasUp=false;$('#hud').hidden=$('#dock').hidden=$('#mail').hidden=$('#time').hidden=$('#visit').hidden=true;BGM.play('isle')}}
+function home(v){appBtn();$('#home').hidden=!v;if(v){$('#stop').hidden=true;wasUp=false;$('#hud').hidden=$('#dock').hidden=$('#mail').hidden=$('#time').hidden=$('#visit').hidden=true;BGM.play('isle')}}
 const authBox=h=>{ask(h,true);D.classList.add('auth')},pwBox=(up,ph='',id='upw')=>`<div class="pw"><input type="password" id="${id}" maxlength="40" autocomplete="${up?'new-password':'current-password'}" placeholder="${ph}"><button data-a="peek">보기</button></div>`;
 /* 새 비밀번호는 두 번 받아서 같은지 봅니다 */
 const pwTwice=t=>`<label for="upw">${t}</label>${pwBox(true,'6글자 이상')}<label for="upw2">${t} 한 번 더</label>${pwBox(true,'똑같이 한 번 더 써 주세요','upw2')}`;
@@ -352,6 +352,30 @@ const pwOk=()=>$('#upw').value.length<6?oops('#upw','비밀번호는 6글자 이
 const email=()=>$('#umail').value.trim().toLowerCase(),mailOk=()=>CLOUD.okMail(email())||oops('#umail','이메일 주소를 다시 확인해 주세요.');
 const mailBox=(t,v='')=>`<label for="umail">이메일</label><input type="text" id="umail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" value="${esc(v)}" placeholder="name@example.com"><p class="soft">${t}</p>`;
 const MAILTIP='부모님 이메일을 추천해요. 아이디나 비밀번호를 잊었을 때만 써요. 형제끼리 같은 이메일을 써도 돼요.';
+/* ---------- 홈 화면에 추가 ----------
+   바로 설치할 수 있는 브라우저는 설치 창을 띄우고, 아니면 기기에 맞는 순서를 알려 줍니다 */
+let install=null;
+const asApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,appBtn=()=>$('#addapp').hidden=asApp();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e});
+addEventListener('appinstalled',()=>{install=null;$('#addapp').hidden=true;if(D.open&&D.querySelector('.steps'))close();toast('홈 화면에 추가했어요. 이제 아이콘을 눌러 들어오세요.')});
+const LINK='https://dallimnim.github.io/mycozyworld/';
+function device(u=navigator.userAgent){
+  const ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
+  if(/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|DaumApps|\bLine\//i.test(u))return ios?'inIos':'inApp';
+  return ios?'ios':/SamsungBrowser/.test(u)?'samsung':/Android/.test(u)?'android':'pc';
+}
+const STEPS={
+  ios:['<b>공유 버튼</b>(네모에 위쪽 화살표)을 눌러요. 안 보이면 <b>점 세 개(⋯)</b>를 먼저 눌러요.','목록을 내려 <b>홈 화면에 추가</b>를 눌러요.','<b>추가</b>를 누르면 끝!'],
+  samsung:['화면 아래의 <b>줄 세 개(☰)</b>를 눌러요.','<b>현재 페이지 추가</b>를 누르고 <b>홈 화면</b>을 골라요.','<b>추가</b>를 누르면 끝!'],
+  android:['화면 오른쪽 위의 <b>점 세 개(⋮)</b>를 눌러요.','<b>홈 화면에 추가</b>나 <b>앱 설치</b>를 눌러요.','<b>추가</b>나 <b>설치</b>를 누르면 끝!'],
+  pc:['크롬이나 엣지에서 주소창 오른쪽의 <b>설치 아이콘</b>을 눌러요.','<b>설치</b>를 누르면 끝!','아이콘이 없으면 <b>별표(☆)</b>를 눌러 즐겨찾기에 넣어 두세요.']
+};
+function appGuide(){
+  const d=device(),b=d==='inIos'?'사파리':'크롬';
+  ask(top2('h1','홈 화면에 추가하기')+(/^in/.test(d)?`<p>지금은 다른 앱 안에서 열려 있어서 추가할 수 없어요. <b>${b}</b>에서 다시 열어 주세요.</p><ol class="steps"><li>아래 <b>주소 복사하기</b>를 눌러요.</li><li><b>${b}</b>${b==='크롬'?'을':'를'} 열고 주소창에 붙여 넣어요.</li><li><b>홈 화면에 추가하기</b>를 다시 눌러요.</li></ol><p class="uid">${LINK}</p><p class="soft" id="copied" role="status"></p><button class="main" data-a="copyLink">주소 복사하기</button>`
+  :`<p>아이콘을 만들어 두면 어플처럼 바로 열 수 있어요.</p><ol class="steps">${STEPS[d].map(t=>`<li>${t}</li>`).join('')}</ol><p class="soft">${d==='ios'?'새로 생긴 아이콘으로 처음 들어가면 한 번 더 로그인해 주세요. ':''}꾸민 섬은 아이디에 저장되어 있어서 그대로예요.</p><button class="main" data-a="close">알겠어요</button>`),true);
+}
+const appRow=()=>asApp()?'':'<div class="gl"><div>홈 화면에 추가<br><small class="soft">어플처럼 아이콘으로 열어요</small></div><button data-a="app">추가하기</button></div>';
 const top2=(h,t)=>`<div class="top"><${h}>${t}</${h}><button class="x" data-a="close" aria-label="닫기">✕</button></div>`,foot=(a,t)=>`<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="${a}">${t}</button>`;
 function gate(m,msg=''){
   sheet='';$('#sheet').hidden=true;$('#boss').hidden=true;home(true);if(!m)return;mode=m;const up=mode==='signup',boss=who==='boss',ids=seen(),id=$('#uid')?.value||(!up&&!boss&&ids[0])||'';
@@ -675,7 +699,9 @@ async saveRule(v,b){
   const g={name:$('#rname').value.trim()||RULE.name||CLOUD.user.id,max:parseInt($('#rmax').textContent),pay,bonus,...(mins?{mins}:{}),...(visit?{}:{visit}),...(how?{how}:{}),...(pin?{pin}:{})}; /* 기본값은 적지 않습니다 */b.disabled=true;
   try{await CLOUD.setGroup(g);RULE=ruleOf(g);bossDraw();toast('규칙을 저장했어요.')}catch(e){b.disabled=false;if(e.http===403)er('저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.');else bossErr(e)}
 },
-account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div><p class="soft">계정 번호 <span class="uid">${esc(CLOUD.user.uid)}</span></p>`,true)},
+async app(){if(!install)return appGuide();const e=install;install=null;try{await e.prompt()}catch(x){appGuide()}},
+async copyLink(){let ok=true;try{await navigator.clipboard.writeText(LINK)}catch(e){ok=false}const m=$('#copied');if(m)m.textContent=ok?'복사했어요!':'복사하지 못했어요. 위의 주소를 길게 눌러 복사해 주세요.'},
+account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${appRow()}<p class="soft">계정 번호 <span class="uid">${esc(CLOUD.user.uid)}</span></p>`,true)},
 retry(){enterCloud()},
 async logout(){
   if(isBoss())return ACT.logoutYes();
