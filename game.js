@@ -12,10 +12,16 @@ const MAXG=10,PAY=100,BONUS=100,START_COINS=0,ALLG=20,BASE_R=27,GROW_EVERY=10,GR
 const SP=['초록공룡','치즈냥','구름토끼','꼬마용','얼음펭귄','노을여우','꿀곰','별유니콘','숲부엉이','연못개구리','해님사자','바다용'];
 const STAGE=['알','아기','어린이','탐험대장'];
 const PRE=[['📚','책 읽기 20분'],['✏️','문제집 2쪽'],['🏃','줄넘기 100개'],['🧹','내 방 정리'],['🎹','악기 연습 20분'],['🔤','영어 듣기 15분'],['📝','일기 쓰기'],['🛏️','이불 개기'],['🍽️','식사 정리 돕기'],['😴','10시 전에 잠자기']];
-const ICON=['⭐','📚','✏️','🏃','🧹','🎹','🔤','📝','🎨','⚽','🥦','💧','🐶','😴'];
+/* 쓰는 사람: 0 어린이, 1 중고등학생, 2 대학생과 어른. 섬과 물건은 같고 말투와 추천 목표, 체크 방식이 달라요 */
+const AGE=['어린이','중고등학생','대학생 · 어른'],adult=()=>S.age>0,say=(a,b)=>adult()?b:a;
+const PRES=[PRE,
+  [['📐','수학 문제 10개'],['🔤','영어 단어 30개'],['📚','책 읽기 20분'],['✏️','오늘 배운 것 복습'],['📝','오답 노트 쓰기'],['🏃','운동 30분'],['📵','공부할 때 폰 멀리 두기'],['🧹','책상 정리'],['💧','물 6잔 마시기'],['😴','12시 전에 잠자기']],
+  [['💪','운동 30분'],['🚶','7천 걸음 걷기'],['💧','물 2L 마시기'],['📚','책 10쪽 읽기'],['🔤','영어 공부 20분'],['💻','과제 · 공부 1시간'],['💊','영양제 챙기기'],['💰','가계부 쓰기'],['🧘','스트레칭 10분'],['😴','12시 전에 잠자기']]];
+const TALK2=['오늘도 수고 많았어!','잠깐 쉬어 가도 괜찮아.','천천히 해도 돼. 나는 여기 있을게.','바닷바람 쐬면서 한숨 돌려!','어제보다 조금 더 왔네!','물 한 잔 마셨어?','이 섬, 네가 다 만든 거야.','오늘 하루는 어땠어?'];
+const ICON=['⭐','📚','✏️','🏃','🧹','🎹','🔤','📝','🎨','⚽','🥦','💧','🐶','😴','💪','🚶','💊','💰','💻','🧘'];
 const TALK=['오늘도 만나서 반가워!','우리 섬 정말 예쁘다!','오늘은 어떤 선물을 받았어?','여기서 놀면 시간 가는 줄 몰라!','너랑 친구라서 좋아!','꽃을 더 심으면 어떨까?','바닷바람이 시원해!','나도 너처럼 부지런해질래!'];
 const room0=()=>({wall:0,floor:0,placed:[]});
-const fresh=()=>({own:{wall:[0,1],floor:[0,1]},mail:{},owe:0,chk:{},plans:{},planN:0,habits:{},land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
+const fresh=()=>({age:0,own:{wall:[0,1],floor:[0,1]},mail:{},owe:0,chk:{},plans:{},planN:0,habits:{},land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
 /* 관리자가 있으면 관리자가 정한 규칙, 없으면 기본 규칙 */
 const SOLO={name:'',max:MAXG,pay:PAY,bonus:BONUS,mins:0,visit:1,how:0,pin:'',admin:''};let RULE=SOLO,watch=null; /* watch: 관리자가 둘러보는 아이 */
 let S=fresh(),sheet='',sel='',cal=0,first=true,shown=today();
@@ -29,7 +35,7 @@ function clean(o){
   const items=(l,deep)=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r,h,in:n})=>({k,x,z,r:(r|0)%4,...(k==='habit'&&typeof h==='string'?{h}:{}),...(deep&&insideOf(k)&&Array.isArray(n?.placed)?{in:{wall:ROOM.wall[n.wall]?n.wall:0,floor:ROOM.floor[n.floor]?n.floor:0,placed:items(n.placed)}}:{})})),placed=items(o.placed,true),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
   /* 처음에는 벽지와 바닥을 두 가지씩만 가집니다. 전부터 쓰고 있던 것은 그대로 가집니다 */
   const own={};for(const k in PAPER)own[k]=PAPER[k].map((_,i)=>i).filter(i=>!PAPER[k][i]||rm[k]===i||(Array.isArray(o.own?.[k])&&o.own[k].includes(i)));
-  const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{},plans:Object.fromEntries(Object.entries(o.plans&&typeof o.plans==='object'?o.plans:{}).filter(([,p])=>p&&Array.isArray(p.o)&&p.w&&typeof p.w==='object')),planN:Math.max(0,Math.floor(+o.planN)||0),habits:Object.fromEntries(Object.entries(o.habits&&typeof o.habits==='object'?o.habits:{}).filter(([,h])=>h&&h.name&&h.d))};
+  const out={...fresh(),...o,age:[1,2].includes(o.age)?o.age:0,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{},plans:Object.fromEntries(Object.entries(o.plans&&typeof o.plans==='object'?o.plans:{}).filter(([,p])=>p&&Array.isArray(p.o)&&p.w&&typeof p.w==='object')),planN:Math.max(0,Math.floor(+o.planN)||0),habits:Object.fromEntries(Object.entries(o.habits&&typeof o.habits==='object'?o.habits:{}).filter(([,h])=>h&&h.name&&h.d))};
   /* 상점이 생기기 전 기록: 섬과 방을 비우고, 미션으로 받은 아이템은 모두 가방에 돌려줍니다 */
   if(o.land!==3){out.placed=[];out.room={...rm,placed:[]};out.bag={};for(const r of Object.values(o.days))for(const k of Object.values(r.got))if(ITEMS[k])out.bag[k]=(out.bag[k]||0)+1}
   return out;
@@ -40,7 +46,7 @@ function load(k){try{const raw=localStorage.getItem(k);if(raw)try{return clean(J
 {const o=load(skey());if(o)S=o;else if(!CLOUD.user)try{const o=JSON.parse(localStorage.getItem(OLD)||'null');if(o&&Array.isArray(o.goals)){S.kid=String(o.kid||'');S.goals=o.goals.slice(0,MAXG).map(g=>({...g,from:today()}));S.promise=String(o.promise||'')}}catch(e){}}
 /* quiet: 날짜 정리처럼 아이가 한 일이 아닌 변경은 인터넷에 올리지 않고 다음 저장 때 함께 올립니다 */
 const isBoss=()=>CLOUD.user?.role==='boss';
-function save(quiet){if(watch||isBoss())return true;try{localStorage.setItem(skey(),JSON.stringify(S));if(!quiet&&CLOUD.user)touch();return true}catch(e){toast('기록이 저장되지 않아요. 어른에게 알려 주세요.');return false}}
+function save(quiet){if(watch||isBoss())return true;try{localStorage.setItem(skey(),JSON.stringify(S));if(!quiet&&CLOUD.user)touch();return true}catch(e){toast('기록이 저장되지 않아요.'+say(' 어른에게 알려 주세요.',' 기기의 저장 공간을 확인해 주세요.'));return false}}
 
 /* ---------- 인터넷 저장 ---------- */
 const syncState=v=>{const k=skey()+':sync';if(v)localStorage.setItem(k,JSON.stringify(v));else try{return JSON.parse(localStorage.getItem(k))||{rev:'',dirty:false}}catch(e){return{rev:'',dirty:false}}};
@@ -83,7 +89,7 @@ async function pull(force){
 }
 let other;
 const sum=o=>`미션 ${Object.values(o.days).reduce((a,r)=>a+r.done.length,0)}개, 코인 ${o.coins.toLocaleString('ko-KR')}, 친구 ${o.friends.length}`;
-function choose(o,rev){other={o,rev};ask(`<h2>섬이 두 개예요</h2><p>두 태블릿에서 따로 놀았어요. 어느 섬으로 계속할까요?</p><div class="note"><b>이 태블릿의 섬</b><br>${sum(S)}<br><button class="main" data-a="keepMine" style="margin-top:8px">이 섬으로</button></div><div class="note"><b>다른 태블릿의 섬</b><br>${sum(o)}<br><button class="main" data-a="keepOther" style="margin-top:8px">저 섬으로</button></div><p class="soft">고르지 않은 섬은 사라져요. 잘 모르겠으면 부모님께 물어보세요.</p>`,false,true)}
+function choose(o,rev){other={o,rev};ask(`<h2>섬이 두 개예요</h2><p>두 태블릿에서 따로 놀았어요. 어느 섬으로 계속할까요?</p><div class="note"><b>이 태블릿의 섬</b><br>${sum(S)}<br><button class="main" data-a="keepMine" style="margin-top:8px">이 섬으로</button></div><div class="note"><b>다른 태블릿의 섬</b><br>${sum(o)}<br><button class="main" data-a="keepOther" style="margin-top:8px">저 섬으로</button></div><p class="soft">고르지 않은 섬은 사라져요.${say(' 잘 모르겠으면 부모님께 물어보세요.','')}</p>`,false,true)}
 function show(o){if(decoOn){settle();ACT.decoEnd()}go(false);S=o;BGM.set(S.music);first=!S.isle;if(!first)freeze();save(true);lastR=0;W.setHero(S.look);sync();open('')}
 let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3200)}
 
@@ -160,7 +166,7 @@ function planWhen(){
 }
 function planOrder(){
   const l=inPlan(planLeft(),pl);let was=null,n=0;
-  ask(top2('h1','이 순서로 할까요?')+`<p>먼저 하고 싶은 것을 위로 올려요.</p>${l.map((g,i)=>{const s=slotOf(pl,g.id),h=s!==was?`<h3 class="when">${s[1]} ${s[2]}</h3>`:'',up=s===was;was=s;return`${h}<div class="gl"><i class="no">${++n}</i><div>${esc(g.icon)} ${esc(g.name)}</div>${up?`<button data-a="planUp" data-v="${esc(g.id)}" aria-label="${esc(g.name)} 위로 올리기">▲ 위로</button>`:''}</div>`}).join('')}<div class="row"><button class="main" data-a="planOk">이대로 할래요!</button><button data-a="planBack">다시 고르기</button></div>`,true);
+  ask(top2('h1','이 순서로 할까요?')+`<p>먼저 하고 싶은 것을 위로 올려요.</p>${l.map((g,i)=>{const s=slotOf(pl,g.id),h=s!==was?`<h3 class="when">${s[1]} ${s[2]}</h3>`:'',up=s===was;was=s;return`${h}<div class="gl"><i class="no">${++n}</i><div>${esc(g.icon)} ${esc(g.name)}</div>${up?`<button data-a="planUp" data-v="${esc(g.id)}" aria-label="${esc(g.name)} 위로 올리기">▲ 위로</button>`:''}</div>`}).join('')}<div class="row"><button class="main" data-a="planOk">${say('이대로 할래요!','이 순서로 하기')}</button><button data-a="planBack">다시 고르기</button></div>`,true);
 }
 /* 하루에 한 번, 앱을 열었을 때 계획을 세울지 물어봅니다 */
 function planAsk(){
@@ -211,7 +217,7 @@ function learn(k){
 }
 const learnBox=()=>{
   const n=learned(),next=LEARN.find(([k])=>!S.mail['t-'+k]?.d);if(!next)return`<div class="letter did"><small>사용법 챌린지</small><b class="lt">사용법을 모두 익혔어요!</b><p class="ok">✓ ${(LEARN.length*LEARN_PAY).toLocaleString('ko-KR')}코인을 받았어요</p></div>`;
-  return`<h3>사용법 챌린지 ${n} / ${LEARN.length}</h3><p class="soft">직접 해 보면 하나마다 ${LEARN_PAY}코인을 받아요.</p>${LEARN.map(([k,t,d,i])=>{const done=S.mail['t-'+k]?.d;return k===next[0]?`<div class="letter quest"><b class="lt">${i} ${t}</b><p>${d}</p><div class="row"><span class="money">${coin(LEARN_PAY)}</span><button class="main" data-a="tryIt" data-v="${k}">해 보기</button></div></div>`:`<button class="step1 ${done?'did':''}" data-a="tryIt" data-v="${k}"><span>${done?'✓':i}</span><b>${t}</b><small>${done?'받았어요':coin(LEARN_PAY)}</small></button>`}).join('')}`;
+  return`<h3>사용법 챌린지 ${n} / ${LEARN.length}</h3><p class="soft">직접 해 보면 하나마다 ${LEARN_PAY}코인을 받아요.</p>${LEARN.map(([k,t,d,i])=>{const done=S.mail['t-'+k]?.d;return k===next[0]?`<div class="letter quest"><b class="lt">${i} ${t}</b><p>${k==='check'?say(d,'할 일을 마치고 미션에서 누르면 바로 체크돼요. 코인을 받아요!'):d}</p><div class="row"><span class="money">${coin(LEARN_PAY)}</span><button class="main" data-a="tryIt" data-v="${k}">해 보기</button></div></div>`:`<button class="step1 ${done?'did':''}" data-a="tryIt" data-v="${k}"><span>${done?'✓':i}</span><b>${t}</b><small>${done?'받았어요':coin(LEARN_PAY)}</small></button>`}).join('')}`;
 };
 
 /* ---------- 친구 섬 놀러 가기 ----------
@@ -268,7 +274,7 @@ setInterval(playTick,5000);
 
 /* ---------- 늘 보이는 화면 ---------- */
 const dayCell=([k,r],btn)=>{const c=full(r)?'ok':r.done.length?'part':'',t=full(r)?'★':r.list.length?(k>today()?'·':r.done.length+'/'+r.list.length):'쉼',cls=`day ${c} ${k===today()?'now':''} ${btn&&k===sel?'sel':''}`;return btn?`<button class="${cls}" data-a="day" data-v="${k}" ${canTouch(k)?'':'disabled'}>${DAY[wd(k)]}<i>${t}</i></button>`:`<div class="${cls}">${DAY[wd(k)]}<i>${t}</i></div>`};
-function hud(){
+function hud(){WHEN[1][2]=say('점심 먹고','점심에');WHEN[2][2]=say('저녁 먹고','저녁에');
   timeBox();const go=$('#visit');go.hidden=!!watch||first||locked()||!$('#home').hidden||isBoss()||!RULE.visit;go.setAttribute('aria-pressed',sheet==='visit');document.body.classList.toggle('two',$('#time').hidden!==go.hidden);document.body.classList.toggle('three',!$('#time').hidden&&!go.hidden);
   if(watch?.friend){$('#dock').hidden=$('#mail').hidden=true;document.body.classList.remove('open');$('#hud').hidden=false;$('#hud').innerHTML=`<div class="where"><b>${esc(watch.name)}의 ${inRoom?place('방'):'섬'}</b></div><div class="row" style="margin-top:8px"><button data-a="${inRoom?'leave':'enter'}">${inRoom?'밖으로 나가기':'방 구경하기'}</button><button class="main" data-a="goHome">내 섬으로</button></div>`;return}
   const n=unread().length+(S.mail.tut?0:1);$('#mail').hidden=!!watch||first||!$('#home').hidden;$('#mail').setAttribute('aria-pressed',sheet==='mail');$('#mail').setAttribute('aria-label',n?`편지함, 새 편지 ${n}통`:'편지함');$('#mail span').textContent=n||'';
@@ -314,7 +320,7 @@ mission(){
   ${over()?`<div class="note">하루에 ${RULE.max}개까지만 미션에 나와요. 목표를 지우거나 요일을 나눠 보세요.</div>`:''}<button class="main" data-a="edit" ${S.goals.length>=ALLG||[0,1,2,3,4,5,6].every(d=>onDay(d)>=RULE.max)?'disabled':''}>목표 추가</button><p class="soft">하루에 ${RULE.max}개까지 할 수 있어요.${RULE.on?' 부모님이나 선생님이 정했어요.':''}</p><p class="soft">오늘 미션을 시작한 뒤에 바꾼 목표는 내일부터 나와요.</p>`},
 closet(){
   const l=S.look,opt=(k,t)=>`<h3>${t}</h3><div class="sw">${LOOK[k].map((v,i)=>v[0]==='#'?`<button class="c" style="background:${v}" data-a="wear" data-v="${k}:${i}" aria-label="${t} ${i+1}" aria-pressed="${l[k]===i}"></button>`:`<button data-a="wear" data-v="${k}:${i}" aria-pressed="${l[k]===i}">${v}</button>`).join('')}</div>`;
-  return head('옷장')+`<button data-a="shuffle">아무거나 입어 보기</button>`+opt('hair','머리 모양')+opt('hairColor','머리 색')+opt('skin','피부색')+opt('hat','모자')+opt('glasses','안경')+opt('top','윗옷 색')+opt('pattern','윗옷 무늬')+opt('bottomType','아래옷')+opt('bottom','아래옷 색')+opt('bag','등에 메기')+opt('roof','우리 집 지붕 색')},
+  return head('옷장')+`<button data-a="shuffle">아무거나 입어 보기</button>`+opt('build','몸')+opt('hair','머리 모양')+opt('hairColor','머리 색')+opt('skin','피부색')+opt('hat','모자')+opt('glasses','안경')+opt('top','윗옷 색')+opt('pattern','윗옷 무늬')+opt('bottomType','아래옷')+opt('bottom','아래옷 색')+opt('bag','등에 메기')+opt('roof','우리 집 지붕 색')},
 friends(){
   return head('섬 친구들')+`${S.eggs.map((e,i)=>`<div class="note egg">${pic(0,e.sp,e.shiny)}<div style="flex:1">알이 꿈틀거려요!</div><button class="main" data-a="knock" data-v="${i}">톡톡</button></div>`).join('')}
   ${S.friends.length?`<div class="fr">${S.friends.map((f,i)=>`<button data-a="visit" data-v="${i}">${pic(grown(f),f.sp,f.shiny)}${esc(f.name)}<small>${STAGE[grown(f)]}</small></button>`).join('')}</div>`:'<div class="note">아직 친구가 없어요. 일주일 미션을 모두 해내면 알이 하나 찾아와요.</div>'}
@@ -325,16 +331,16 @@ mail(){
   const row=l=>{const q=l.kind==='quest',s=S.mail[l.id],done=s&&s.d;return`<div class="letter ${q?'quest':''} ${done?'did':''}"><small>${q?'챌린지':'공지'} · ${+l.at.slice(5,7)}월 ${+l.at.slice(8,10)}일${newMail.has(l.id)?' <b class="new">새 편지</b>':''}</small><b class="lt">${esc(l.title)}</b>${l.text?`<p>${esc(l.text)}</p>`:''}${q?done?`<p class="ok">✓ 해냈어요! ${(s.p||0).toLocaleString('ko-KR')}코인을 받았어요</p>`:RULE.how===2?`<div class="row"><span class="money">${coin(l.pay)}</span><small>부모님이 확인하면 받아요</small></div>`:`<div class="row"><span class="money">${coin(l.pay)}</span><button class="main" data-a="quest" data-v="${esc(l.id)}">해냈어요!</button></div>`:''}</div>`};
   const l=[...MAIL].reverse(),open=l.filter(x=>x.kind==='quest'&&!S.mail[x.id]?.d);
   const quests=open.length?`<h3>도전할 챌린지 ${open.length}개</h3>${open.map(row).join('')}`:'',all=learned()===LEARN.length;
-  return head('편지함')+quests+(all?'':learnBox())+(l.length?(l.length>open.length?`<h3>${open.length?'다른 편지':'받은 편지'}</h3>${l.filter(x=>!open.includes(x)).map(row).join('')}`:''):`<div class="note">${RULE.on?'아직 받은 편지가 없어요. 부모님이나 선생님이 편지를 보내면 여기에 와요.':'부모님이나 선생님과 연결되면 공지와 챌린지가 여기로 와요.'}</div>`)+(all?learnBox():'')},
+  return head('편지함')+quests+(all?'':learnBox())+(l.length?(l.length>open.length?`<h3>${open.length?'다른 편지':'받은 편지'}</h3>${l.filter(x=>!open.includes(x)).map(row).join('')}`:''):`<div class="note">${RULE.on?'아직 받은 편지가 없어요. 부모님이나 선생님이 편지를 보내면 여기에 와요.':''+say('부모님이나 선생님과 연결되면 공지와 챌린지가 여기로 와요.','아직 받은 편지가 없어요.')}</div>`)+(all?learnBox():'')},
 log(){
   const b=new Date();b.setDate(1);b.setHours(12);b.setMonth(b.getMonth()+cal);const y=b.getFullYear(),m=b.getMonth(),n=new Date(y,m+1,0).getDate(),R=Object.values(S.days);let c='<i></i>'.repeat(b.getDay());
   for(let d=1;d<=n;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`,r=S.days[k];c+=`<span class="${r&&r.done.length?(full(r)?'ok':'part'):''} ${k===today()?'now':''}">${d}</span>`}
   return head('기록')+`<div class="stats"><div><strong>${R.reduce((a,r)=>a+r.done.length,0)}</strong>해낸 미션</div><div><strong>${R.filter(full).length}</strong>모두 끝낸 날</div><div><strong>${Object.keys(S.weeks).length}</strong>모두 끝낸 주</div></div>
   ${S.planN?`<p>🗓️ 스스로 계획을 세운 날이 <b>${S.planN}일</b>이에요!</p>`:''}  <div class="top"><button data-a="cal" data-v="-1">이전</button><b>${y}년 ${m+1}월</b><button data-a="cal" data-v="1" ${cal>=0?'disabled':''}>다음</button></div><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
-  <h3><label for="promise">한 달을 다 해내면 받을 약속</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?'이번 약속을 이뤘어요!':i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 약속을 받아요.`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">부모님과 함께 정해요. 한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="예: 가족 영화 내가 고르기" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
-  <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div>
+  <h3><label for="promise">${say('한 달을 다 해내면 받을 약속','한 달을 다 해내면 나에게 줄 선물')}</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?say('이번 약속을 이뤘어요!','이번 달 목표를 이뤘어요!'):i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 ${say('약속을 받아요.','나에게 선물해요.')}`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">${say('부모님과 함께 정해요. ','')}한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="${say('예: 가족 영화 내가 고르기','예: 갖고 싶던 운동화 사기')}" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
+  <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div><div class="gl"><div>쓰는 사람<br><small class="soft">${AGE[S.age]}에게 맞춘 화면이에요</small></div><button data-a="ageForm">바꾸기</button></div>
   ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||(S.finder===3?'등록했어요':'비밀번호를 잊을 때를 대비해 등록해 두세요')}</small></div><button data-a="mailForm">${S.finder===3?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${appRow()}${RULE.on?`<p class="soft">${RULE.name?`<b>${esc(RULE.name)}</b>에 들어 있어요. `:''}부모님이나 선생님이 목표와 기록, 섬을 볼 수 있어요.</p>`:''}`:''}
-  <h3>보호자용</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
+  <h3>${say('보호자용','백업')}</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
 };
 
 /* ---------- 꾸미기 ---------- */
@@ -368,9 +374,10 @@ function ask(html,form=false,lock=false){must=lock;D.className=form?'form':'';D.
 const close=()=>{must=false;if(D.open)D.close()};
 function editGoal(id){
   const g=S.goals.find(g=>g.id===id);ed={id,icon:g?.icon||'⭐',days:[...(g?.days||[0,1,2,3,4,5,6])]};
-  ask(`<h2>${g?'목표 고치기':'새 목표 만들기'}</h2>${g?'':`<div class="sw" style="margin:12px 0">${PRE.map((p,i)=>`<button data-a="preset" data-v="${i}">${p[0]} ${p[1]}</button>`).join('')}</div>`}<label for="gname">무엇을 할까요?</label><input type="text" id="gname" maxlength="24" value="${esc(g?.name)}" placeholder="직접 써도 좋아요"><p>그림</p><div class="sw" id="icons">${ICON.map(i=>`<button data-a="icon" data-v="${i}" aria-pressed="${i===ed.icon}">${i}</button>`).join('')}</div><p>언제 할까요?</p><div class="sw" id="wd">${[1,2,3,4,5,6,0].map(d=>`<button data-a="wd" data-v="${d}" aria-pressed="${ed.days.includes(d)}">${DAY[d]}</button>`).join('')}</div><p class="err" id="err"></p><div class="row"><button class="main" data-a="saveGoal">저장</button><button data-a="close">취소</button>${g?'<button data-a="delGoal">지우기</button>':''}</div>`,true);
+  ask(`<h2>${g?'목표 고치기':'새 목표 만들기'}</h2>${g?'':`<div class="sw" style="margin:12px 0">${PRES[S.age].map((p,i)=>`<button data-a="preset" data-v="${i}">${p[0]} ${p[1]}</button>`).join('')}</div>`}<label for="gname">무엇을 할까요?</label><input type="text" id="gname" maxlength="24" value="${esc(g?.name)}" placeholder="직접 써도 좋아요"><p>그림</p><div class="sw" id="icons">${ICON.map(i=>`<button data-a="icon" data-v="${i}" aria-pressed="${i===ed.icon}">${i}</button>`).join('')}</div><p>언제 할까요?</p><div class="sw" id="wd">${[1,2,3,4,5,6,0].map(d=>`<button data-a="wd" data-v="${d}" aria-pressed="${ed.days.includes(d)}">${DAY[d]}</button>`).join('')}</div><p class="err" id="err"></p><div class="row"><button class="main" data-a="saveGoal">저장</button><button data-a="close">취소</button>${g?'<button data-a="delGoal">지우기</button>':''}</div>`,true);
 }
-const nameForm=(t,b,a)=>`<h1>${t}</h1><label for="kname">내 이름</label><input type="text" id="kname" maxlength="10" value="${esc(S.kid)}" placeholder="이름이나 별명"><p></p><label for="iname">섬 이름</label><input type="text" id="iname" maxlength="12" value="${esc(S.isle)}" placeholder="예: 반짝반짝 섬"><p class="err" id="err"></p><div class="row"><button class="main" data-a="${a}">${b}</button>${first?'<button data-a="import">백업 불러오기</button>':'<button data-a="close">취소</button>'}</div>`;
+const ageBox=()=>`<p id="agel"><b>누가 쓰나요?</b></p><div class="sw ages" role="group" aria-labelledby="agel">${AGE.map((n,i)=>`<button data-a="age" data-v="${i}" aria-pressed="${S.age===i}">${['🧒','🎒','☕'][i]} ${n}</button>`).join('')}</div>`;
+const nameForm=(t,b,a)=>`<h1>${t}</h1>${first?ageBox():''}<label for="kname">내 이름</label><input type="text" id="kname" maxlength="10" value="${esc(S.kid)}" placeholder="이름이나 별명"><p></p><label for="iname">섬 이름</label><input type="text" id="iname" maxlength="12" value="${esc(S.isle)}" placeholder="예: 반짝반짝 섬"><p class="err" id="err"></p><div class="row"><button class="main" data-a="${a}">${b}</button>${first?'<button data-a="import">백업 불러오기</button>':'<button data-a="close">취소</button>'}</div>`;
 function readNames(){const a=$('#kname').value.trim(),b=$('#iname').value.trim();if(!a){$('#err').textContent='이름을 적어 주세요.';$('#kname').focus();return false}S.kid=a;S.isle=b||a+'의 섬';return true}
 
 /* ---------- 아이디와 로그인 ---------- */
@@ -385,7 +392,7 @@ const oops=(q,t)=>{$('#err').textContent=t;$(q).focus();return false};
 const pwOk=()=>$('#upw').value.length<6?oops('#upw','비밀번호는 6글자 이상이에요.'):$('#upw2')&&$('#upw').value!==$('#upw2').value?oops('#upw2','비밀번호 두 개가 서로 달라요. 다시 써 주세요.'):true;
 const email=()=>$('#umail').value.trim().toLowerCase(),mailOk=()=>CLOUD.okMail(email())||oops('#umail','이메일 주소를 다시 확인해 주세요.');
 const mailBox=(t,v='')=>`<label for="umail">이메일</label><input type="text" id="umail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" value="${esc(v)}" placeholder="name@example.com"><p class="soft">${t}</p>`;
-const MAILTIP='부모님 이메일을 추천해요. 아이디나 비밀번호를 잊었을 때만 써요. 형제끼리 같은 이메일을 써도 돼요.';
+const MAILTIP='아이디나 비밀번호를 잊었을 때만 써요. 어린이는 부모님 이메일을 추천해요. 가족끼리 같은 이메일을 써도 돼요.';
 /* ---------- 홈 화면에 추가 ----------
    바로 설치할 수 있는 브라우저는 설치 창을 띄우고, 아니면 기기에 맞는 순서를 알려 줍니다 */
 let install=null;
@@ -413,9 +420,9 @@ const appRow=()=>asApp()?'':'<div class="gl"><div>홈 화면에 추가<br><small
 const top2=(h,t)=>`<div class="top"><${h}>${t}</${h}><button class="x" data-a="close" aria-label="닫기">✕</button></div>`,foot=(a,t)=>`<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="${a}">${t}</button>`;
 function gate(m,msg=''){
   sheet='';$('#sheet').hidden=true;$('#boss').hidden=true;home(true);if(!m)return;mode=m;const up=mode==='signup',boss=who==='boss',ids=seen(),id=$('#uid')?.value||(!up&&!boss&&ids[0])||'';
-  authBox(top2('h1',boss?'부모님 · 선생님':'아이')+`<div class="tabs"><button data-a="gate" data-v="login" aria-pressed="${!up}">로그인</button><button data-a="gate" data-v="signup" aria-pressed="${up}">새로 가입</button></div>
+  authBox(top2('h1',boss?'부모님 · 선생님':'내 섬')+`<div class="tabs"><button data-a="gate" data-v="login" aria-pressed="${!up}">로그인</button><button data-a="gate" data-v="signup" aria-pressed="${up}">새로 가입</button></div>
   ${up&&!boss&&S.isle?`<div class="note">이 태블릿에 있는 <b>${esc(S.isle)}</b>을 새 아이디로 옮겨요.</div>`:''}
-  ${up?`<p class="soft">${boss?'아이들의 목표와 코인을 관리하는 아이디예요. 아이 아이디와 다르게 만들어 주세요.':'혼자 쓸 아이디를 만들어요. 부모님이나 선생님께 받은 아이디가 있으면 로그인을 눌러요.'}</p>`:''}
+  ${up?`<p class="soft">${boss?'아이들의 목표와 코인을 관리하는 아이디예요. 아이 아이디와 다르게 만들어 주세요.':'내가 쓸 아이디를 만들어요. 부모님이나 선생님께 받은 아이디가 있으면 로그인을 눌러요.'}</p>`:''}
   ${up&&boss?'<label for="gn">모임 이름</label><input type="text" id="gn" maxlength="20" placeholder="예: 우리 집, 3학년 2반">':''}
   <label for="uid">아이디</label><input type="text" id="uid" maxlength="10" value="${esc(id)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${up?'한글, 영어, 숫자 2~10글자':''}">
   ${up?pwTwice('비밀번호')+`<p class="soft">${boss?'':'아이디는 진짜 이름 대신 별명을 써요. '}다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>`+mailBox(boss?'비밀번호를 잊었을 때 이 메일로 찾아요.':MAILTIP):'<label for="upw">비밀번호</label>'+pwBox(false)}
@@ -439,7 +446,7 @@ async function enterCloud(pw,to){
 function enterDone(){
   home(false);loadRule();if(first)return welcome();hud();timeUp();publish();setTimeout(eggCheck,800);setTimeout(planAsk,1600);const k='my-island-mail:'+CLOUD.user.uid;
   if(S.finder===3||RULE.on||localStorage.getItem(k))return close();
-  localStorage.setItem(k,'1');ask('<h2>이메일을 등록할까요?</h2><p>아이디나 비밀번호를 잊어도 이메일로 다시 찾을 수 있어요. 부모님과 함께 해 주세요. 나중에 기록 화면에서 등록할 수도 있어요.</p><div class="row"><button class="main" data-a="mailForm">지금 등록하기</button><button data-a="close">나중에</button></div>');
+  localStorage.setItem(k,'1');ask('<h2>이메일을 등록할까요?</h2><p>아이디나 비밀번호를 잊어도 이메일로 다시 찾을 수 있어요.'+say(' 부모님과 함께 해 주세요.','')+' 나중에 기록 화면에서 등록할 수도 있어요.</p><div class="row"><button class="main" data-a="mailForm">지금 등록하기</button><button data-a="close">나중에</button></div>');
 }
 function findForm(){
   gate();const ids=seen();authBox(top2('h1','아이디 · 비밀번호 찾기')+mailBox('등록한 이메일로 새 비밀번호를 정하는 메일을 보내요.')+foot('sendMail','메일 받기')+`<div class="row"><button class="link" data-a="gotMail">메일에서 비밀번호를 이미 정했어요</button></div>
@@ -453,7 +460,7 @@ const daysOf=id=>Object.values(S.days).reduce((n,r)=>n+r.done.includes(id),0);
 function habitCheck(){
   const g=S.goals.find(g=>!S.habits[g.id]&&daysOf(g.id)>=HABIT_DAYS);if(!g)return false;
   S.habits[g.id]={name:g.name,icon:g.icon,d:today()};S.bag.habit=(S.bag.habit||0)+1;save();if(sheet)open(sheet);hud();W.cheer();tune([523,659,784,1047,1319]);party();
-  ask(`<h1>이제 네 습관이야. 축하해!</h1>${habitPic()}<div class="note"><b>${esc(g.icon)} ${esc(g.name)}</b></div><p>${HABIT_DAYS}일이나 해냈어요. 은빛 트로피를 선물로 드려요!</p><div class="row"><button class="main" data-a="habitPut">트로피 놓기</button><button data-a="close">나중에</button></div><p class="soft">나중에 놓으려면 상점의 내 가방을 열어요.</p>`);return true;
+  ask(`<h1>${say('이제 네 습관이야. 축하해!','이제 습관이 됐어요. 축하해요!')}</h1>${habitPic()}<div class="note"><b>${esc(g.icon)} ${esc(g.name)}</b></div><p>${HABIT_DAYS}일이나 해냈어요. 은빛 트로피를 선물로 드려요!</p><div class="row"><button class="main" data-a="habitPut">트로피 놓기</button><button data-a="close">나중에</button></div><p class="soft">나중에 놓으려면 상점의 내 가방을 열어요.</p>`);return true;
 }
 /* 아직 놓지 않은 트로피의 목표 */
 const habitFree=()=>{const on=new Set([...S.placed,...S.room.placed,...S.placed.flatMap(p=>p.in?.placed||[])].map(p=>p.h));return Object.keys(S.habits).find(id=>!on.has(id))};
@@ -470,7 +477,7 @@ function eggCheck(){
     ask(`<h1>일주일을 모두 해냈어요!</h1>${pic(0,e.sp,e.shiny,'big')}<p>집 앞에 알이 하나 찾아왔어요.<br>톡톡 두드리면 새 친구가 태어나요!</p><div class="row"><button class="main" data-a="goEgg">알 보러 가기</button></div>`);return}
   for(const k of[week(today()).from,plus(today(),-1),today()]){if(k<S.start)continue;const m=monthInfo(k);if(!m.win||S.months[m.from])continue;
     S.months[m.from]=1;save();if(sheet)open(sheet);tune([523,659,784,1047,1319]);party();W.cheer();
-    ask(`<h1>한 달을 모두 해냈어요!</h1><img src="img/i-9.png" alt="" class="big"><p>${m.done}일의 미션을 하루도 빠짐없이 해냈어요. 정말 대단해요!</p>${S.promise?`<div class="note">약속한 선물<br><b style="font-size:22px">${esc(S.promise)}</b></div>`:''}<p class="soft">이 화면을 부모님께 보여 주세요.</p><div class="row"><button class="main" data-a="close">야호!</button></div>`);return}
+    ask(`<h1>한 달을 모두 해냈어요!</h1><img src="img/i-9.png" alt="" class="big"><p>${m.done}일의 미션을 하루도 빠짐없이 해냈어요. 정말 대단해요!</p>${S.promise?`<div class="note">${say('약속한 선물','나에게 줄 선물')}<br><b style="font-size:22px">${esc(S.promise)}</b></div>`:''}${say('<p class="soft">이 화면을 부모님께 보여 주세요.</p>','')}<div class="row"><button class="main" data-a="close">${say('야호!','좋아요!')}</button></div>`);return}
 }
 function knock(i){
   if(watch)return toast('알은 아이가 직접 깨워야 해요.');
@@ -480,7 +487,7 @@ function knock(i){
   ask(`<h1>새 친구가 태어났어요!</h1>${pic(1,f.sp,f.shiny,'big')}<p>${SP[f.sp]} 친구예요. 이름을 지어 주세요.</p><input type="text" id="fname" aria-label="친구 이름" maxlength="10" placeholder="${SP[f.sp]}"><div class="row"><button class="main" data-a="nameF">반가워!</button></div>`,false,true);
 }
 W.on.egg=knock;
-let bub=-1,bt;W.on.friend=i=>{const f=S.friends[i];if(!f)return;bub=i;$('#bubble').innerHTML=`<b>${esc(f.name)}</b>${esc(Math.random()<.35?S.kid+', 안녕!':TALK[Math.floor(Math.random()*TALK.length)])}`;$('#bubble').hidden=false;tune([784,988]);clearTimeout(bt);bt=setTimeout(()=>{bub=-1;$('#bubble').hidden=true},4500)};
+let bub=-1,bt;W.on.friend=i=>{const f=S.friends[i];if(!f)return;bub=i;$('#bubble').innerHTML=`<b>${esc(f.name)}</b>${esc(Math.random()<.35?S.kid+', 안녕!':(l=>l[Math.floor(Math.random()*l.length)])(say(TALK,TALK2)))}`;$('#bubble').hidden=false;tune([784,988]);clearTimeout(bt);bt=setTimeout(()=>{bub=-1;$('#bubble').hidden=true},4500)};
 const follow=()=>{requestAnimationFrame(follow);if(bub<0||!W.screen)return;const p=W.screen(bub);if(p){$('#bubble').style.left=Math.max(120,Math.min(innerWidth-120,p[0]))+'px';$('#bubble').style.top=Math.max(80,p[1])+'px'}};follow();
 
 /* ---------- 관리자 페이지 ---------- */
@@ -791,6 +798,8 @@ checkYes(v,day){
   sel=day;const m=mark(day,v,true),r=rec(day),earn=m?.n;if(!m){close();return open('mission')}
   save();sync();open('mission');document.querySelector(`[data-a=check][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
   learn('check');
+  /* 어른은 창 없이 한 번에 체크합니다 */
+  if(earn&&adult()){W.cheer();tune(full(r)?[523,659,784,1047]:[659,784,988]);if(full(r))party();toast(`${full(r)?'할 일을 모두 끝냈어요!':'오늘도 해냈어요.'} ${m.got.toLocaleString('ko-KR')}코인을 받았어요`);close();return eggCheck()}
   if(earn){W.cheer();tune(full(r)?[523,659,784,1047]:[659,784,988]);if(full(r))party();ask(`<h2>${full(r)?'이날 미션을 모두 해냈어요!':'미션 성공!'}</h2><i class="coin bigcoin"></i><h1>${earn}코인을 받았어요</h1><p>${m.bonus?'하루를 다 채워서 보너스도 받았어요. ':''}${m.got<earn?`전에 취소한 ${(earn-m.got).toLocaleString('ko-KR')}코인을 뺐어요. `:''}지금 모두 ${S.coins.toLocaleString('ko-KR')}코인이 있어요.</p><div class="row"><button class="main" data-a="goShop">상점 가기</button><button data-a="close">계속하기</button></div>`)}
   else{close();eggCheck()}
 },
@@ -825,7 +834,7 @@ buy(k){
   const p=SHOP[k][1];if(S.coins<p||!D.open)return;S.coins-=p;S.bag[k]=(S.bag[k]||0)+1;save();learn('buy');tune([784,988,1319]);after=()=>decoStart(k);close();
 },
 wear(v){const[k,i]=v.split(':');S.look[k]=+i;save();W.setHero(S.look);learn('wear');open('closet');document.querySelector(`[data-v="${v}"]`)?.focus({preventScroll:true})},
-shuffle(){for(const k in S.look)if(k!=='skin'&&k!=='roof')S.look[k]=Math.floor(Math.random()*LOOK[k].length);save();W.setHero(S.look);W.cheer();learn('wear');open('closet')},
+shuffle(){for(const k in S.look)if(!['skin','roof','build'].includes(k))S.look[k]=Math.floor(Math.random()*LOOK[k].length);save();W.setHero(S.look);W.cheer();learn('wear');open('closet')},
 enter(){go(true)},
 leave(){go(false)},
 morePaper(){shopCat='paper';ACT.toShop()},
@@ -848,10 +857,16 @@ decoEnd(){decoOn=false;hold=null;W.deco(false);$('#deco').hidden=true;inset();hu
 cal(v){cal=Math.min(0,cal+ +v);open('log')},
 promise(){S.promise=$('#promise').value.trim();if(save())toast('약속을 저장했어요.')},
 sound(){S.sound=!S.sound;save();open('log');tune([659])},
+age(v){
+  const was=S.age;S.age=+v;for(const b of D.querySelectorAll('.ages button'))b.setAttribute('aria-pressed',b.dataset.v===v);
+  if(!first)return;const a=adult();if(a!==was>0){S.look=a?{...NEWLOOK,build:1,hair:7,top:8,pattern:4}:{...NEWLOOK};W.setHero(S.look)}
+},
+ageForm(){ask(`<h2>쓰는 사람 바꾸기</h2>${ageBox()}<p class="soft">말투와 추천 목표, 체크하는 방법이 바뀌어요. 섬과 기록, 목표는 그대로예요.</p><div class="row"><button class="main" data-a="ageOk">다 골랐어요</button></div>`)},
+ageOk(){save();close();open('log');hud()},
 names(){ask(nameForm('이름 바꾸기','저장','namesYes'),true)},
 namesYes(){if(!readNames())return;save();close();hud()},
 edit(v){editGoal(v)},
-preset(v){$('#gname').value=PRE[v][1];ACT.icon(PRE[v][0])},
+preset(v){const p=PRES[S.age][v];$('#gname').value=p[1];ACT.icon(p[0])},
 icon(v){ed.icon=v;document.querySelectorAll('#icons button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))},
 wd(v,el){v=+v;ed.days=ed.days.includes(v)?ed.days.filter(d=>d!==v):[...ed.days,v];el.setAttribute('aria-pressed',ed.days.includes(v))},
 saveGoal(){

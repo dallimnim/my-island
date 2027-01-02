@@ -117,17 +117,18 @@ const PAPER={wall:[0,0,200,200,250,400],floor:[0,0,200,250,250]};
 const LOOK={
   skin:['#ffdcc0','#f8c9a0','#e6a87a','#c07f52','#8a5636'],
   hairColor:['#3a2a22','#6b432a','#a8652e','#e0a848','#d9593d','#f29bb7','#7d6bd0','#4b9fd0'],
-  hair:['짧은 머리','단발','묶은 머리','양갈래','삐죽 머리','긴 머리','곱슬머리'],
-  top:['#e8574a','#ffb03b','#ffe067','#5cb870','#46a7d8','#7b77d8','#f590b3','#ffffff'],
-  pattern:['민무늬','줄무늬','별','멜빵'],
-  bottom:['#3f63a5','#4d5a66','#8a6242','#e8574a','#f590b3','#5cb870','#ffffff'],
+  hair:['짧은 머리','단발','묶은 머리','양갈래','삐죽 머리','긴 머리','곱슬머리','가르마 머리','웨이브 머리','올림머리'],
+  top:['#e8574a','#ffb03b','#ffe067','#5cb870','#46a7d8','#7b77d8','#f590b3','#ffffff','#2f4163','#d8c4a0','#8b939c','#34373e'],
+  pattern:['민무늬','줄무늬','별','멜빵','후드티','재킷','셔츠와 넥타이'],
+  bottom:['#3f63a5','#4d5a66','#8a6242','#e8574a','#f590b3','#5cb870','#ffffff','#2e3138','#d8c4a0'],
   bottomType:['바지','치마'],
   hat:['없음','밀짚모자','야구모자','털모자','왕관','꽃 머리띠','리본','탐험 모자'],
-  glasses:['없음','동그란 안경','선글라스'],
-  bag:['없음','배낭','날개'],
+  glasses:['없음','동그란 안경','선글라스','뿔테 안경'],
+  bag:['없음','배낭','날개','어깨 가방'],
+  build:['아담한 몸','늘씬한 몸'],
   roof:['#e8705a','#4aa8d8','#6cbf7b','#f6b843','#a98be0','#f590b3']
 };
-const NEWLOOK={skin:0,hair:0,hairColor:1,top:4,pattern:1,bottom:0,bottomType:0,hat:0,glasses:0,bag:0,roof:0};
+const NEWLOOK={skin:0,hair:0,hairColor:1,top:4,pattern:1,bottom:0,bottomType:0,hat:0,glasses:0,bag:0,build:0,roof:0};
 function mk(f,only){const M=maker(only);f(M);return M.geo()}
 
 function heroParts(l){
@@ -145,7 +146,10 @@ function heroParts(l){
      ()=>{bang();M.s(.4,hc,0,.42,-.18);for(const x of[-1,1]){M.s(.07,sun,x*.53,.55,-.06);M.s(.17,hc,x*.68,.32,-.06,{sy:1.8})}},
      ()=>{if(!capped)for(const[x,y,z,a,b]of[[0,.98,.05,0,.2],[-.28,.88,.1,.6,.3],[.28,.88,.1,-.6,.3],[-.15,.8,.38,.3,1],[.15,.8,.38,-.3,1],[0,.85,-.35,0,-.7],[-.4,.7,-.12,1,-.2],[.4,.7,-.12,-1,-.2]])M.c(0,.17,.36,hc,x,y-.15,z,{rz:a,rx:b});M.s(.4,hc,0,.42,-.2)},
      ()=>{bang();M.s(.45,hc,0,.12,-.24,{sy:1.45,sz:.6});for(const x of[-.44,.44])M.s(.15,hc,x,.12,.04,{sy:2.2})},
-     ()=>{for(let i=0;i<26;i++){const a=i*2.4,y=.28+i/26*.66,r=.52*Math.sqrt(Math.max(.05,1-((y-.42)/.6)**2)),z=Math.sin(a)*r;if(z>.24&&y<.62||capped&&y>.56)continue;M.s(.17,hc,Math.cos(a)*r,y,z-.04)}}][l.hair]();
+     ()=>{for(let i=0;i<26;i++){const a=i*2.4,y=.28+i/26*.66,r=.52*Math.sqrt(Math.max(.05,1-((y-.42)/.6)**2)),z=Math.sin(a)*r;if(z>.24&&y<.62||capped&&y>.56)continue;M.s(.17,hc,Math.cos(a)*r,y,z-.04)}},
+     ()=>{for(const[x,y,r,z]of[[-.37,.72,.16,.27],[-.24,.82,.17,.3],[.02,.83,.17,.33],[.22,.77,.17,.31],[.38,.66,.15,.26]])M.s(r,hc,x,y,z,{sz:.7,sy:.75,rz:x*-.9});M.s(.4,hc,0,.42,-.2)},
+     ()=>{for(const[x,y,r]of[[-.34,.68,.17],[-.2,.8,.16],[.2,.8,.16],[.34,.68,.17]])M.s(r,hc,x,y,.3,{sz:.7,sy:.8});for(const s of[-1,1])for(let i=0;i<4;i++)M.s(.17-i*.012,hc,s*(.47+(i%2)*.05),.42-i*.17,-.02-(i%2)*.05);M.s(.46,hc,0,.16,-.24,{sy:1.35,sz:.6})},
+     ()=>{for(const[x,y,r]of[[-.3,.73,.15],[-.1,.81,.15],[.12,.81,.15],[.32,.72,.15]])M.s(r,hc,x,y,.3,{sz:.65,sy:.7});M.s(.4,hc,0,.45,-.18);if(!capped){M.s(.21,hc,0,1.04,-.2);M.t(.14,.03,'#d9a7a0',0,.93,-.17,{rx:Math.PI/2-.2})}}][l.hair]();
     [()=>{},
      ()=>{M.c(.78,.8,.05,'#efcf86',0,.72,-.05,{rx:-.12});M.cap(.44,1.6,'#f3d897',0,.74,-.08);M.c(.455,.47,.1,red,0,.74,-.08,{rx:-.12})},
      ()=>{M.cap(.645,1.3,red,0,.5,-.02,{rx:-.12});M.s(.36,red,0,.74,.56,{sy:.14,sz:.9});M.s(.05,'#fff',0,1.14,-.09)},
@@ -154,13 +158,17 @@ function heroParts(l){
      ()=>{for(let i=0;i<9;i++){const a=i/8*Math.PI;M.s(.1,[pink,'#fff',sun][i%3],Math.cos(a)*.55,.5+Math.sin(a)*.5,.06);M.s(.05,i%3==2?red:sun,Math.cos(a)*.57,.5+Math.sin(a)*.52,.14)}},
      ()=>{for(const s of[-1,1])M.s(.18,'#f0527c',.28+s*.16,1.02,.2,{sx:1.1,sy:.8,sz:.5,rz:s*.4});M.s(.08,'#ff8fae',.28,1.02,.25)},
      ()=>{M.c(.7,.72,.05,'#c99a58',0,.72,-.04,{rx:-.1});M.cap(.45,1.6,'#d8ad6b',0,.74,-.06);M.star(.1,.03,'#fff',0,.92,.38,{rx:-.4})}][l.hat]();
-    [()=>{},()=>{for(const x of[-.18,.18])M.t(.115,.017,'#5a4632',x,.4,.5);M.b(.13,.02,.02,'#5a4632',0,.4,.52)},()=>{for(const x of[-.18,.18])M.s(.125,'#2c3038',x,.4,.47,{sz:.35,sy:.85});M.b(.7,.03,.03,'#2c3038',0,.44,.48)}][l.glasses]();
+    [()=>{},()=>{for(const x of[-.18,.18])M.t(.115,.017,'#5a4632',x,.4,.5);M.b(.13,.02,.02,'#5a4632',0,.4,.52)},()=>{for(const x of[-.18,.18])M.s(.125,'#2c3038',x,.4,.47,{sz:.35,sy:.85});M.b(.7,.03,.03,'#2c3038',0,.44,.48)},()=>{for(const x of[-.18,.18]){for(const y of[-.1,.1])M.b(.25,.03,.03,'#26292e',x,.385+y,.51);for(const e of[-.11,.11])M.b(.03,.22,.03,'#26292e',x+e,.29,.51)}M.b(.12,.025,.025,'#26292e',0,.41,.52)}][l.glasses]();
   });
   const body=mk(M=>{
     M.c(.17,.3,.44,tc,0,.26,0);M.s(.17,tc,0,.68,0,{sy:.4});
     if(l.pattern===1)for(const y of[.34,.5]){const r=.3-(y-.26)*.295;M.c(r+.004,r+.022,.07,l.top===7?blue:'#fff',0,y,0)}
     if(l.pattern===2)M.star(.095,.03,l.top===2?red:sun,0,.48,.25,{rx:-.28});
     if(l.pattern===3){M.b(.3,.2,.05,bc,0,.32,.24,{rx:-.28});for(const x of[-.11,.11]){M.b(.06,.3,.03,bc,x,.42,.2,{rx:-.3});M.s(.025,sun,x,.5,.25)}}
+    if(l.pattern===4){M.t(.19,.07,tc,0,.66,-.03,{rx:Math.PI/2-.25});M.b(.27,.13,.05,tc,0,.29,.25,{rx:-.28},.03);for(const x of[-.06,.06])M.c(.011,.011,.16,'#fff',x,.45,.235,{rx:-.3})}
+    if(l.pattern===5){M.b(.15,.4,.04,'#fff',0,.27,.245,{rx:-.3},.01);for(const s of[-1,1])M.b(.07,.3,.05,tc,s*.095,.39,.225,{rx:-.3,rz:s*.28},.015);M.s(.02,'#f2e3c2',.1,.33,.29)}
+    if(l.pattern===6){for(const s of[-1,1])M.b(.13,.06,.06,'#fff',s*.07,.62,.16,{rz:s*.5},.015);M.b(.065,.3,.03,l.top===8||l.top===11?red:'#2f4163',0,.33,.245,{rx:-.3},.01);M.s(.045,l.top===8||l.top===11?red:'#2f4163',0,.62,.175)}
+    if(l.bag===3){M.b(.3,.24,.12,'#8a5a3a',.33,.2,-.06,{},.03);M.b(.3,.1,.14,'#754a2e',.33,.34,-.06,{},.02);M.t(.3,.02,'#754a2e',0,.45,0,{rz:.85,sz:1})}
     if(l.bottomType)M.c(.27,.42,.24,bc,0,.14,0);else M.c(.3,.29,.14,bc,0,.17,0);
     if(l.bag===1){M.b(.42,.42,.22,'#5cb870',0,.26,-.32,{},.1);M.b(.28,.16,.08,'#4aa55f',0,.3,-.44);for(const x of[-.17,.17])M.t(.17,.028,'#4aa55f',x,.5,-.08,{ry:Math.PI/2})}
     if(l.bag===2)for(const s of[-1,1])for(let i=0;i<3;i++)M.s(.2,'#fff',s*(.25+i*.13),.62-i*.13,-.24,{sy:.45,sz:.25,rz:s*(.7-i*.3)});
@@ -174,6 +182,7 @@ function heroParts(l){
 if(HAS3D){
 const V3=THREE.Vector3,mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),geos={};
 const itemGeo=k=>geos[k]??=mk(ITEMS[k][3]);
+let tall=0; /* 늘씬한 몸은 다리가 이만큼 길어요 */
 let scene,cam,ren,sunL,hemi,ground,foam,water,house,hero,heroBody,arms,legs,ring,ghost=null,placedG=[],placed=[],friends=[],eggs=[],R=8.5,yaw=0,dist=12,wantDist=12,goalYaw=null,inset=[0,0],cur=[0,0],closeUp=false;
 const pos=new V3(0,0,2.2),look=new V3(0,.8,2.2);let target=null,stuck=0,hd=0,goal=null,act=null,drop=null,walkT=0,marker,texs={},tm=0,deco=false,cheer=0;
 const edge=(a,r=R)=>r*(1+.05*Math.sin(3*a+.6)+.035*Math.sin(5*a+2));
@@ -224,8 +233,8 @@ function makeThumbs(){
 }
 W.setHero=l=>{
   hero.clear();const p=heroParts(l),M=g=>{const m=new THREE.Mesh(g,mat);m.castShadow=true;return m};
-  heroBody=new THREE.Group();const head=M(p.head);head.position.y=.66;const body=M(p.body);heroBody.add(head,body);
-  arms=[-1,1].map(s=>{const m=M(p.arm);m.position.set(s*.2,.64,0);m.rotation.z=s*.55;heroBody.add(m);return m});legs=[-1,1].map(s=>{const m=M(p.leg);m.position.set(s*.13,.24,0);hero.add(m);return m});
+  heroBody=new THREE.Group();const t=tall=l.build?.17:0,head=M(p.head),body=M(p.body);head.position.y=t?.89:.66;if(t){head.scale.setScalar(.79);body.scale.set(.95,1.1,.95);body.position.y=t-.03}heroBody.add(head,body);
+  arms=[-1,1].map(s=>{const m=M(p.arm);m.position.set(s*.2,t?.86:.64,0);if(t)m.scale.y=1.2;m.rotation.z=s*.55;heroBody.add(m);return m});legs=[-1,1].map(s=>{const m=M(p.leg);m.position.set(s*.13,.24+t,0);if(t)m.scale.y=1.7;hero.add(m);return m});
   hero.add(heroBody);hero.scale.setScalar(1.05);W.face=W.shot(p.head,true);
   if(house)scene.remove(house);house=new THREE.Mesh(mk(M=>{const r=LOOK.roof[l.roof];M.b(3,1.5,2.4,'#fff1d6',0,.12,0);M.b(3.2,.2,2.6,stone);for(const x of[-1.45,1.45])for(const z of[-1.15,1.15])M.b(.18,1.6,.18,wood,x,.1,z);
     for(const s of[-1,1])for(let i=0;i<4;i++)M.b(3.5,.14,.62,r,0,2.52-i*.32,s*(.24+i*.4),{rx:s*.67});M.c(.12,.12,3.55,r,0,.87,0,{rz:Math.PI/2});
@@ -383,7 +392,7 @@ function using(dt,moving){
     if(e>1.3){a.exit=new V3(0,0,1.35).applyQuaternion(B).add(P).setY(0);hd=p.r*Math.PI/2;return W.up()}
   }
   a.g.position.copy(P);a.g.quaternion.copy(B);
-  if(ps==='lie'){q.multiply(qa('x',-Math.PI/2));T.y+=.3}else if(ps==='sit'||ps==='strad')T.y-=.18*k;
+  if(ps==='lie'){q.multiply(qa('x',-Math.PI/2));T.y+=.3}else if(ps==='sit'||ps==='strad')T.y-=(.18+tall)*k;
   T.applyQuaternion(B).add(P);q.premultiply(B);
   const e=smooth(Math.min(1,t/.45));hero.position.lerpVectors(a.f,T,e);hero.position.y+=Math.sin(e*Math.PI)*.45;hero.quaternion.copy(a.fq).slerp(q,e);hero.scale.setScalar(mix(a.fs,k,e));pose(ps,t,moving);
   zz.forEach((m,i)=>{const w=(tm*.45+i/3)%1;m.visible=ps==='lie'&&t>.8;if(m.visible){const h=hero.localToWorld(new V3(0,1.05,.45));m.position.set(h.x+.25+w*.5,h.y+.2+w*1.1,h.z);m.scale.setScalar(.22+w*.3);m.material.opacity=Math.sin(w*Math.PI)}});
