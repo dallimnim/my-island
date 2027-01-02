@@ -8,14 +8,14 @@ const today=()=>key(new Date()),plus=(k,n)=>{const d=D8(k);d.setDate(d.getDate()
 const sunday=k=>plus(k,(7-wd(k))%7),gap=(a,b)=>Math.round((D8(b)-D8(a))/864e5);
 
 /* 바꿔도 되는 숫자들 */
-const MAXG=10,PAY=100,BONUS=100,START_COINS=0,ALLG=20,BASE_R=27,GROW_EVERY=10,GROW_BY=.9,MAX_R=45,MONTH_DAYS=12,KID_AT=5,CAPTAIN_AT=15,MAX_PLACED=1200,EGG_DAYS=3; /* EGG_DAYS: at least this many mission days in a week for an egg */
+const MAXG=10,PAY=100,BONUS=100,START_COINS=0,ALLG=20,BASE_R=27,GROW_EVERY=10,GROW_BY=.9,MAX_R=45,MONTH_DAYS=12,KID_AT=5,CAPTAIN_AT=15,MAX_PLACED=1200,EGG_DAYS=3,HABIT_DAYS=30; /* EGG_DAYS: at least this many mission days in a week for an egg */
 const SP=['초록공룡','치즈냥','구름토끼','꼬마용','얼음펭귄','노을여우','꿀곰','별유니콘','숲부엉이','연못개구리','해님사자','바다용'];
 const STAGE=['알','아기','어린이','탐험대장'];
 const PRE=[['📚','책 읽기 20분'],['✏️','문제집 2쪽'],['🏃','줄넘기 100개'],['🧹','내 방 정리'],['🎹','악기 연습 20분'],['🔤','영어 듣기 15분'],['📝','일기 쓰기'],['🛏️','이불 개기'],['🍽️','식사 정리 돕기'],['😴','10시 전에 잠자기']];
 const ICON=['⭐','📚','✏️','🏃','🧹','🎹','🔤','📝','🎨','⚽','🥦','💧','🐶','😴'];
 const TALK=['오늘도 만나서 반가워!','우리 섬 정말 예쁘다!','오늘은 어떤 선물을 받았어?','여기서 놀면 시간 가는 줄 몰라!','너랑 친구라서 좋아!','꽃을 더 심으면 어떨까?','바닷바람이 시원해!','나도 너처럼 부지런해질래!'];
 const room0=()=>({wall:0,floor:0,placed:[]});
-const fresh=()=>({own:{wall:[0,1],floor:[0,1]},mail:{},owe:0,chk:{},plans:{},planN:0,land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
+const fresh=()=>({own:{wall:[0,1],floor:[0,1]},mail:{},owe:0,chk:{},plans:{},planN:0,habits:{},land:3,coins:START_COINS,room:room0(),months:{},v:2,kid:'',isle:'',look:{...NEWLOOK},goals:[],start:today(),days:{},bag:{},placed:[],friends:[],eggs:[],weeks:{},promise:'',sound:true,music:true});
 /* 관리자가 있으면 관리자가 정한 규칙, 없으면 기본 규칙 */
 const SOLO={name:'',max:MAXG,pay:PAY,bonus:BONUS,mins:0,visit:1,how:0,pin:'',admin:''};let RULE=SOLO,watch=null; /* watch: 관리자가 둘러보는 아이 */
 let S=fresh(),sheet='',sel='',cal=0,first=true,shown=today();
@@ -26,10 +26,10 @@ function clean(o){
   const look={...NEWLOOK};for(const k in look)if(LOOK[k]&&LOOK[k][o.look?.[k]]!==undefined)look[k]=o.look[k];
   const bag={};for(const k in o.bag||{})if(ITEMS[k]&&o.bag[k]>0)bag[k]=Math.floor(o.bag[k]);
   /* in: 건물 안쪽. 섬에 놓은 건물에만 있습니다 */
-  const items=(l,deep)=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r,in:n})=>({k,x,z,r:(r|0)%4,...(deep&&insideOf(k)&&Array.isArray(n?.placed)?{in:{wall:ROOM.wall[n.wall]?n.wall:0,floor:ROOM.floor[n.floor]?n.floor:0,placed:items(n.placed)}}:{})})),placed=items(o.placed,true),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
+  const items=(l,deep)=>l.filter(p=>ITEMS[p.k]&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(({k,x,z,r,h,in:n})=>({k,x,z,r:(r|0)%4,...(k==='habit'&&typeof h==='string'?{h}:{}),...(deep&&insideOf(k)&&Array.isArray(n?.placed)?{in:{wall:ROOM.wall[n.wall]?n.wall:0,floor:ROOM.floor[n.floor]?n.floor:0,placed:items(n.placed)}}:{})})),placed=items(o.placed,true),rm=o.room&&Array.isArray(o.room.placed)?{wall:ROOM.wall[o.room.wall]?o.room.wall:0,floor:ROOM.floor[o.room.floor]?o.room.floor:0,placed:items(o.room.placed)}:room0();
   /* 처음에는 벽지와 바닥을 두 가지씩만 가집니다. 전부터 쓰고 있던 것은 그대로 가집니다 */
   const own={};for(const k in PAPER)own[k]=PAPER[k].map((_,i)=>i).filter(i=>!PAPER[k][i]||rm[k]===i||(Array.isArray(o.own?.[k])&&o.own[k].includes(i)));
-  const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{},plans:Object.fromEntries(Object.entries(o.plans&&typeof o.plans==='object'?o.plans:{}).filter(([,p])=>p&&Array.isArray(p.o)&&p.w&&typeof p.w==='object')),planN:Math.max(0,Math.floor(+o.planN)||0)};
+  const out={...fresh(),...o,look,bag,room:rm,own,mail:o.mail&&typeof o.mail==='object'&&!Array.isArray(o.mail)?o.mail:{},months:o.months&&typeof o.months==='object'?o.months:{},land:3,placed,coins:Number.isFinite(o.coins)?Math.max(0,Math.floor(o.coins)):START_COINS,owe:Math.max(0,Math.floor(+o.owe)||0),chk:o.chk&&typeof o.chk==='object'?o.chk:{},plans:Object.fromEntries(Object.entries(o.plans&&typeof o.plans==='object'?o.plans:{}).filter(([,p])=>p&&Array.isArray(p.o)&&p.w&&typeof p.w==='object')),planN:Math.max(0,Math.floor(+o.planN)||0),habits:Object.fromEntries(Object.entries(o.habits&&typeof o.habits==='object'?o.habits:{}).filter(([,h])=>h&&h.name&&h.d))};
   /* 상점이 생기기 전 기록: 섬과 방을 비우고, 미션으로 받은 아이템은 모두 가방에 돌려줍니다 */
   if(o.land!==3){out.placed=[];out.room={...rm,placed:[]};out.bag={};for(const r of Object.values(o.days))for(const k of Object.values(r.got))if(ITEMS[k])out.bag[k]=(out.bag[k]||0)+1}
   return out;
@@ -294,6 +294,7 @@ addEventListener('resize',inset);
 const head=t=>`<div class="top"><h2>${t}</h2><button class="x" data-a="open" data-v="" aria-label="닫기">✕</button></div>`;
 const dayText=d=>d.length===7?'매일':d.length===5&&!d.includes(0)&&!d.includes(6)?'평일':[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>DAY[x]).join(' · ');
 const onDay=(d,no)=>S.goals.filter(g=>g.id!==no&&g.days.includes(d)).length,over=()=>[0,1,2,3,4,5,6].some(d=>onDay(d)>RULE.max);
+const habitText=id=>S.habits[id]?`🏆 습관이 됐어요 (${daysOf(id)}일)`:`습관까지 ${daysOf(id)} / ${HABIT_DAYS}일`;
 const SHEET={
 shop(){
   const own=Object.entries(S.bag).filter(([k,n])=>n>0&&ITEMS[k]),l=KEYS.filter(k=>SHOP[k][0]===shopCat).sort((a,b)=>SHOP[a][1]-SHOP[b][1]);
@@ -309,7 +310,7 @@ mission(){
   ${t?planCard():''}${byPlan(r.list,S.plans[sel],g=>{const on=r.done.includes(g.id),k=r.got[g.id];return`<button class="goal ${on?'on':''}" data-a="check" data-v="${esc(g.id)}" aria-pressed="${on}"><span class="ic">${esc(g.icon)}</span><span class="t">${esc(g.name)}<small>${k?(ITEMS[k]?'선물: '+ITEMS[k][0]:(typeof k==='number'?k:PAY)+'코인을 받았어요'):RULE.how===2?`부모님이 확인하면 ${RULE.pay}코인`:`해내면 ${RULE.pay}코인`}</small></span><span class="ck">${on?'✓':'<i class="coin"></i>'}</span></button>`})||`<div class="note">${S.goals.length?'이날은 쉬는 날이에요. 섬에서 신나게 놀아요!':'아직 미션이 없어요. 매일 할 일을 정해 볼까요?'}</div>`}
   <div class="note egg"><img src="img/i-0.png" alt=""><div style="flex:1">${S.weeks[w.from]?'이번 주 알을 받았어요!':w.win?'한 주를 모두 해냈어요!':`이번 주 미션을 모두 하면 새 친구의 알이 와요.`}${w.days.filter(([,r])=>r.list.length).length<EGG_DAYS?` 미션 하는 날이 일주일에 ${EGG_DAYS}일은 있어야 해요.`:''}<div class="bar"><i style="width:${w.all?w.done/w.all*100:0}%"></i></div></div></div>
   <p class="soft">못 한 날이 있어도 괜찮아요. 위의 요일을 눌러 이번 주 안에 채울 수 있어요.</p>
-  <h3>내가 정한 목표</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)}</small></div><button data-a="edit" data-v="${esc(g.id)}">고치기</button></div>`).join('')}
+  <h3>내가 정한 목표</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)} · ${habitText(g.id)}</small></div><button data-a="edit" data-v="${esc(g.id)}">고치기</button></div>`).join('')}
   ${over()?`<div class="note">하루에 ${RULE.max}개까지만 미션에 나와요. 목표를 지우거나 요일을 나눠 보세요.</div>`:''}<button class="main" data-a="edit" ${S.goals.length>=ALLG||[0,1,2,3,4,5,6].every(d=>onDay(d)>=RULE.max)?'disabled':''}>목표 추가</button><p class="soft">하루에 ${RULE.max}개까지 할 수 있어요.${RULE.on?' 부모님이나 선생님이 정했어요.':''}</p><p class="soft">오늘 미션을 시작한 뒤에 바꾼 목표는 내일부터 나와요.</p>`},
 closet(){
   const l=S.look,opt=(k,t)=>`<h3>${t}</h3><div class="sw">${LOOK[k].map((v,i)=>v[0]==='#'?`<button class="c" style="background:${v}" data-a="wear" data-v="${k}:${i}" aria-label="${t} ${i+1}" aria-pressed="${l[k]===i}"></button>`:`<button data-a="wear" data-v="${k}:${i}" aria-pressed="${l[k]===i}">${v}</button>`).join('')}</div>`;
@@ -445,9 +446,24 @@ function findForm(){
   ${ids.length?`<p style="margin-top:20px"><b>이 태블릿에서 쓴 아이디</b></p><div class="sw">${ids.map(i=>`<button data-a="useId" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div>`:''}`);
 }
 const gotMail=(m,sent)=>authBox(top2('h1',sent?'메일을 보냈어요':'새 비밀번호 넣기')+(sent?`<div class="note"><b>1.</b> ${esc(m)} 메일함에서 링크를 눌러 새 비밀번호를 정해요.<br><b>2.</b> 여기로 돌아와서 그 비밀번호를 넣어요.</div><p class="soft">메일이 안 보이면 스팸함도 확인해 주세요. 부모님 휴대폰에서 링크를 열어도 돼요.</p><input type="hidden" id="umail" value="${esc(m)}">`:mailBox('메일을 받은 이메일 주소예요.',m))+`<label for="upw">메일에서 정한 새 비밀번호</label>${pwBox(false)}`+foot('openMail','계속하기'));
+/* ---------- 습관 트로피 ----------
+   같은 목표를 모두 더해 30일 해내면 하나 받습니다. S.habits[목표 id]={name,icon,d:받은 날}, 놓인 트로피의 h가 목표 id입니다 */
+let habitImg='';const habitPic=()=>`<img src="${habitImg||=W.portrait?.('habit')||'img/i-9.png'}" alt="은색 트로피" class="cup">`;
+const daysOf=id=>Object.values(S.days).reduce((n,r)=>n+r.done.includes(id),0);
+function habitCheck(){
+  const g=S.goals.find(g=>!S.habits[g.id]&&daysOf(g.id)>=HABIT_DAYS);if(!g)return false;
+  S.habits[g.id]={name:g.name,icon:g.icon,d:today()};S.bag.habit=(S.bag.habit||0)+1;save();if(sheet)open(sheet);hud();W.cheer();tune([523,659,784,1047,1319]);party();
+  ask(`<h1>이제 네 습관이야. 축하해!</h1>${habitPic()}<div class="note"><b>${esc(g.icon)} ${esc(g.name)}</b></div><p>${HABIT_DAYS}일이나 해냈어요. 은빛 트로피를 선물로 드려요!</p><div class="row"><button class="main" data-a="habitPut">트로피 놓기</button><button data-a="close">나중에</button></div><p class="soft">나중에 놓으려면 상점의 내 가방을 열어요.</p>`);return true;
+}
+/* 아직 놓지 않은 트로피의 목표 */
+const habitFree=()=>{const on=new Set([...S.placed,...S.room.placed,...S.placed.flatMap(p=>p.in?.placed||[])].map(p=>p.h));return Object.keys(S.habits).find(id=>!on.has(id))};
+W.on.habit=p=>{
+  if(D.open||decoOn)return;const h=S.habits[p.h];tune([784,988,1319]);if(!h)return ask(`<h2>${watch?esc(watch.name)+'의 ':''}습관 트로피</h2>${habitPic()}<p>같은 미션을 ${HABIT_DAYS}일 해내서 받은 트로피예요.</p><div class="row"><button class="main" data-a="close">멋져요!</button></div>`);
+  ask(`<h2>습관이 된 미션</h2>${habitPic()}<div class="note"><b style="font-size:22px">${esc(h.icon)} ${esc(h.name)}</b></div><p>지금까지 <b>${daysOf(p.h)}일</b> 해냈어요!</p><p class="soft">${+h.d.slice(0,4)}년 ${+h.d.slice(5,7)}월 ${+h.d.slice(8)}일에 습관이 되었어요.</p><div class="row"><button class="main" data-a="close">좋아요!</button></div>`);
+};
 /* ---------- 알과 약속 ---------- */
 function eggCheck(){
-  if(first||watch||locked()||D.open||decoOn||!$('#home').hidden)return;
+  if(first||watch||locked()||D.open||decoOn||!$('#home').hidden)return;if(habitCheck())return;
   for(const k of[plus(today(),-1),today()]){if(k<S.start)continue;const w=weekInfo(k);if(!w.win||S.weeks[w.from])continue;
     S.weeks[w.from]=1;const have=new Set([...S.friends,...S.eggs].map(f=>f.sp)),un=SP.map((_,i)=>i).filter(i=>!have.has(i)),e={sp:un.length?un[Math.floor(Math.random()*un.length)]:Math.floor(Math.random()*12),shiny:!un.length,taps:0};
     S.eggs.push(e);save();sync();if(sheet)open(sheet);hud();tune([523,659,784,1047]);party();W.cheer();
@@ -613,7 +629,7 @@ function kidView(k){
     <h3>미션 체크</h3><p class="soft">누르면 체크되고, 다시 누르면 취소돼요. 코인은 아이가 앱을 열었을 때 들어가요.</p>${k.noChk?'<div class="note">체크를 저장하려면 Firebase 규칙을 새로 게시해야 해요.</div>':''}<p class="err" id="merr" role="alert"></p>${l0||''}${qs.length?`<div class="mkday"><b>챌린지</b>${qs.map(x=>mk('q|'+x.id,!!S.mail[x.id]?.d,`${esc(x.title)} <small>${coin(x.pay)}</small>`)).join('')}</div>`:''}${l1?`<details><summary>지난 날 체크하기</summary>${l1}</details>`:''}
     ${tools}
     <p class="soft">스스로 계획을 세운 날 ${S.planN}일 · 사용법 챌린지 ${learned()} / ${LEARN.length}</p>
-    <h3>정한 목표 ${S.goals.length}개</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)}</small></div></div>`).join('')||'<p class="soft">아직 목표를 정하지 않았어요.</p>'}
+    <h3>정한 목표 ${S.goals.length}개</h3>${S.goals.map(g=>`<div class="gl"><span>${esc(g.icon)}</span><div>${esc(g.name)}<br><small class="soft">${dayText(g.days)} · ${habitText(g.id)}</small></div></div>`).join('')||'<p class="soft">아직 목표를 정하지 않았어요.</p>'}
     <h3>${m+1}월</h3><div class="cal">${[...DAY].map(d=>`<b>${d}</b>`).join('')}${c}</div>
     ${S.promise?`<h3>한 달을 해내면 받을 약속</h3><div class="note">${esc(S.promise)}</div>`:''}`,true)});
 }
@@ -760,6 +776,7 @@ async pinOk(v,b){
   localStorage.removeItem(pinKey());const f=pinDo;pinDo=null;f?.();
 },
 planNew(){planNew()},
+habitPut(){after=()=>decoStart('habit');close()},
 planAt(x,b){const i=x.lastIndexOf('|'),id=x.slice(0,i),s=x.slice(i+1);if(!pl)return;if(pl.w[id]===s)delete pl.w[id];else pl.w[id]=s;for(const e of b.parentNode.children)e.setAttribute('aria-pressed',e.dataset.v===id+'|'+pl.w[id]);$('#err').textContent=''},
 planStep(){if(!planLeft().some(g=>pl.w[g.id]))return $('#err').textContent='적어도 하나는 언제 할지 골라 주세요.';planOrder();D.scrollTop=0},
 planBack(){planWhen()},
@@ -825,7 +842,7 @@ goEgg(){close();go(false);open('');W.home()},
 nameF(){const f=S.friends[S.friends.length-1];f.name=$('#fname').value.trim()||SP[f.sp];save();sync();hud();close()},
 bag:pickBag,
 turn(){W.turn();tune([587])},
-put(){const g=W.got();if(!g||!g.ok)return;if(hold.from>=0)Object.assign(cur()[hold.from],{x:g.x,z:g.z,r:g.r});else{cur().push({k:g.k,x:g.x,z:g.z,r:g.r});if(!--S.bag[g.k])delete S.bag[g.k]}tune([523,784]);settle();learn('put')},
+put(){const g=W.got();if(!g||!g.ok)return;if(hold.from>=0)Object.assign(cur()[hold.from],{x:g.x,z:g.z,r:g.r});else{const h=g.k==='habit'&&habitFree();cur().push({k:g.k,x:g.x,z:g.z,r:g.r,...(h?{h}:{})});if(!--S.bag[g.k])delete S.bag[g.k]}tune([523,784]);settle();learn('put')},
 stow(){if(hold.from>=0){const[p]=cur().splice(hold.from,1);S.bag[hold.k]=(S.bag[hold.k]||0)+1;/* 건물을 치우면 안에 있던 물건도 가방으로 돌아옵니다 */if(p.in?.placed.length){for(const q of p.in.placed)S.bag[q.k]=(S.bag[q.k]||0)+1;toast(`안에 있던 물건 ${p.in.placed.length}개도 가방에 넣었어요.`)}}settle()},
 decoEnd(){decoOn=false;hold=null;W.deco(false);$('#deco').hidden=true;inset();hud();eggCheck()},
 cal(v){cal=Math.min(0,cal+ +v);open('log')},

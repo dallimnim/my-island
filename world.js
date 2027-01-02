@@ -218,6 +218,8 @@ function makeThumbs(){
   const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(150,150);const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(26,1,.1,50),l=new THREE.DirectionalLight('#fff3dc',2);l.position.set(2,4,3);s.add(l,new THREE.HemisphereLight('#fff','#d9d0bd',2));
   W.shot=(g,front)=>{const m=new THREE.Mesh(g,mat);s.add(m);g.computeBoundingSphere();const b=g.boundingSphere,d=b.radius/Math.sin(.2);c.position.set(b.center.x+(front?.12:.5)*d,b.center.y+(front?.1:.38)*d,b.center.z+d*.85);c.lookAt(b.center);r.render(s,c);s.remove(m);return r.domElement.toDataURL()};
   /* 물건 그림은 상점에서 보일 때 하나씩 만듭니다 */
+  /* 창에 크게 보여 줄 때 쓰는 선명한 그림 */
+  W.portrait=k=>{r.setSize(440,440);const g=mk(ITEMS[k][3]),u=W.shot(g);g.dispose();r.setSize(150,150);return u};
   W.thumb=k=>{if(W.thumbs[k])return W.thumbs[k];const g=geos[k]||mk(ITEMS[k][3]);W.thumbs[k]=W.shot(g);if(!geos[k])g.dispose();return W.thumbs[k]};
 }
 W.setHero=l=>{
@@ -446,7 +448,7 @@ function input(el){
     else if(g){const l=Math.hypot(g.x,g.z),m=edge(Math.atan2(g.z,g.x))+(D&&(act.u.fly||act.u.sea)?8.5:-.5);if(l>m){g.x*=m/l;g.z*=m/l}}
     if(!deco&&!D){
       /* 앉거나 탈 수 있는 물건을 누르면 그 앞까지 걸어갑니다 */
-      const h=r.intersectObjects(placedG)[0];let p=h&&placed[h.object.userData.ix[h.instanceId]];if(act){const same=p===act.p||!p&&act.parts&&g&&Math.hypot(g.x-act.p.x,g.z-act.p.z)<reach(act.p)+.3;W.up();if(same)return}
+      const h=r.intersectObjects(placedG)[0];let p=h&&placed[h.object.userData.ix[h.instanceId]];if(p?.k==='habit')return W.on.habit?.(p);if(act){const same=p===act.p||!p&&act.parts&&g&&Math.hypot(g.x-act.p.x,g.z-act.p.z)<reach(act.p)+.3;W.up();if(same)return}
       if(!(p&&useOf(p.k)))p=g&&placed.find(p=>useOf(p.k)&&Math.hypot(g.x-p.x,g.z-p.z)<reach(p));
       if(p){goal=p;target=new V3(p.x,0,p.z);stuck=0;marker.position.set(p.x,.04,p.z);marker.material.opacity=.95;return}goal=null;
     }
