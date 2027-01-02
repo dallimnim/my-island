@@ -340,7 +340,7 @@ log(){
   <h3><label for="promise">${say('한 달을 다 해내면 받을 약속','한 달을 다 해내면 나에게 줄 선물')}</label></h3>${(()=>{const i=monthInfo();return`<div class="note">${S.months[i.from]?say('이번 약속을 이뤘어요!','이번 달 목표를 이뤘어요!'):i.missed?'이번에는 빠진 날이 있어요. 다음 달에 다시 도전해요!':`${+i.to.slice(5,7)}월 ${+i.to.slice(8)}일까지 모두 해내면 ${say('약속을 받아요.','나에게 선물해요.')}`}<br>${i.all}일 중 ${i.done}일 완료<div class="bar"><i style="width:${i.all?i.done/i.all*100:0}%"></i></div></div>`})()}<p class="soft">${say('부모님과 함께 정해요. ','')}한 달을 모두 해낸 날 화면에 나와요.</p><div class="row"><input type="text" id="promise" maxlength="40" value="${esc(S.promise)}" placeholder="${say('예: 가족 영화 내가 고르기','예: 갖고 싶던 운동화 사기')}" style="flex:1 1 180px"><button data-a="promise">저장</button></div>
   <h3>설정</h3><div class="sw"><button data-a="sound">효과음 ${S.sound?'끄기':'켜기'}</button><button data-a="music">배경음악 ${S.music?'끄기':'켜기'}</button><button data-a="names">이름 바꾸기</button></div><div class="gl"><div>쓰는 사람<br><small class="soft">${AGE[S.age]}에게 맞춘 화면이에요</small></div><button data-a="ageForm">바꾸기</button></div>
   ${CLOUD.user?`<h3>내 아이디</h3><div class="gl"><div>${esc(CLOUD.user.id)}<br><small class="soft">${syncState().dirty?(net&&net!=='저장됐어요'?net:'저장하고 있어요'):'인터넷에 저장됐어요'}</small></div><button data-a="logout">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||(S.finder===3?'등록했어요':'비밀번호를 잊을 때를 대비해 등록해 두세요')}</small></div><button data-a="mailForm">${S.finder===3?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${appRow()}${RULE.on?`<p class="soft">${RULE.name?`<b>${esc(RULE.name)}</b>에 들어 있어요. `:''}부모님이나 선생님이 목표와 기록, 섬을 볼 수 있어요.</p>`:''}`:''}
-  <h3>${say('보호자용','백업')}</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
+  ${askRow()}<h3>${say('보호자용','백업')}</h3><p class="soft">${CLOUD.user?'비밀번호를 잊으면 등록한 이메일로 찾을 수 있어요. 백업 파일이 있으면 새 아이디로 옮길 수도 있어요.':'기록은 이 태블릿에만 저장돼요. 가끔 백업 파일을 저장해 두세요.'}</p><div class="sw"><button data-a="export">백업 파일 저장</button><button data-a="import">백업 불러오기</button></div>`}
 };
 
 /* ---------- 꾸미기 ---------- */
@@ -415,6 +415,20 @@ function appGuide(){
   const d=device(),b=d==='inIos'?'사파리':'크롬';
   ask(top2('h1','홈 화면에 추가하기')+(/^in/.test(d)?`<p>지금은 다른 앱 안에서 열려 있어서 추가할 수 없어요. <b>${b}</b>에서 다시 열어 주세요.</p><ol class="steps"><li>아래 <b>주소 복사하기</b>를 눌러요.</li><li><b>${b}</b>${b==='크롬'?'을':'를'} 열고 주소창에 붙여 넣어요.</li><li><b>홈 화면에 추가하기</b>를 다시 눌러요.</li></ol><p class="uid">${LINK}</p><p class="soft" id="copied" role="status"></p><button class="main" data-a="copyLink">주소 복사하기</button>`
   :`<p>아이콘을 만들어 두면 어플처럼 바로 열 수 있어요.</p><ol class="steps">${STEPS[d].map(t=>`<li>${t}</li>`).join('')}</ol><p class="soft">${d==='ios'?'새로 생긴 아이콘으로 처음 들어가면 한 번 더 로그인해 주세요. ':''}꾸민 섬은 아이디에 저장되어 있어서 그대로예요.</p><button class="main" data-a="close">알겠어요</button>`),true);
+}
+/* ---------- 문의하기 ----------
+   asks에 적어 두면 사이트 주인의 관리자 페이지에만 보입니다 */
+const ASK=[['idea','💡','제안','이런 기능이 있으면 좋겠어요'],['bug','🔧','오류','어떤 화면에서 무엇을 눌렀을 때 그랬는지 적어 주세요'],['etc','💬','그 밖의 문의','궁금한 점을 적어 주세요']];
+let note={k:'idea',t:''};
+const askRow=()=>CLOUD.user&&!watch?'<h3>문의하기</h3><div class="gl"><div>만든 사람에게 알려 주기<br><small class="soft">제안이나 오류를 보내 주세요</small></div><button data-a="contact">문의하기</button></div>':'';
+const DEV={ios:'아이폰 · 아이패드',inIos:'아이폰 · 아이패드(다른 앱 안)',samsung:'삼성 인터넷',android:'안드로이드',inApp:'안드로이드(다른 앱 안)',pc:'컴퓨터'};
+const askInfo=()=>`${isBoss()?'부모님 · 선생님':AGE[S.age]} / ${DEV[device()]} / 화면 ${innerWidth}×${innerHeight} / 버전 ${document.querySelector('script[src*="game.js"]')?.src.split('v=')[1]||'-'}`;
+function contact(){
+  const a=ASK.find(a=>a[0]===note.k),kid=!isBoss()&&!adult();
+  ask(top2('h1','문의하기')+`<p>마이 코지월드를 만든 달림쌤에게 전해져요.</p><div class="sw" role="group" aria-label="문의 종류">${ASK.map(([k,i,n])=>`<button data-a="askKind" data-v="${k}" aria-pressed="${k===note.k}">${i} ${n}</button>`).join('')}</div>
+  <label for="ctext">내용</label><textarea id="ctext" maxlength="800" rows="5" placeholder="${a[3]}">${esc(note.t)}</textarea>
+  <p class="soft">${kid?'이름, 학교, 전화번호는 적지 마세요. 어려우면 부모님과 함께 써요.':'전화번호 같은 개인정보는 적지 마세요.'}</p>
+  <p class="soft">함께 전해져요: 아이디 ${esc(CLOUD.user.id)} / ${esc(askInfo())}</p>`+foot('askSend','보내기'),true);
 }
 const appRow=()=>asApp()?'':'<div class="gl"><div>홈 화면에 추가<br><small class="soft">어플처럼 아이콘으로 열어요</small></div><button data-a="app">추가하기</button></div>';
 const top2=(h,t)=>`<div class="top"><${h}>${t}</${h}><button class="x" data-a="close" aria-label="닫기">✕</button></div>`,foot=(a,t)=>`<p class="err" id="err" role="alert"></p><button class="main" id="enter" data-a="${a}">${t}</button>`;
@@ -491,9 +505,13 @@ let bub=-1,bt;W.on.friend=i=>{const f=S.friends[i];if(!f)return;bub=i;$('#bubble
 const follow=()=>{requestAnimationFrame(follow);if(bub<0||!W.screen)return;const p=W.screen(bub);if(p){$('#bubble').style.left=Math.max(120,Math.min(innerWidth-120,p[0]))+'px';$('#bubble').style.top=Math.max(80,p[1])+'px'}};follow();
 
 /* ---------- 관리자 페이지 ---------- */
-let kids=[],busyBoss=false,joins=null;
+let kids=[],busyBoss=false,joins=null,asks=null,asksOld=''; /* asks: 받은 문의. 사이트 주인만 */
 /* 가입자 수: 사이트 주인의 관리자 페이지에만 보입니다 */
 const isOwner=()=>!!SITE_OWNER&&CLOUD.user?.uid===SITE_OWNER,enlist=boss=>CLOUD.enlist(today(),boss).catch(e=>console.warn(e.code||e)),num=n=>n.toLocaleString('ko-KR');
+const askBox=()=>{
+  if(!isOwner()||tour)return'';const h=`<section class="asks"><h2>받은 문의${asks?.length?` ${asks.length}개`:''}</h2>`;if(!asks)return h+'<div class="note">문의를 불러오지 못했어요. 인터넷 연결과 Firebase 규칙을 확인하고 새로고침을 눌러 주세요.</div></section>';
+  return h+(asks.length?`<ul class="sent">${asks.map(q=>{const a=ASK.find(a=>a[0]===q.k)||ASK[2],d=new Date(q.at);return`<li><div><small>${a[1]} ${a[2]} · ${d.getMonth()+1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}${q.at>asksOld?' <b class="new">새 문의</b>':''}</small><p>${esc(q.t)}</p><small>아이디 ${esc(q.id)} / ${esc(q.info)}</small></div><button data-a="askDone" data-v="${esc(q.key)}">지우기</button></li>`}).join('')}</ul>`:'<div class="note">아직 받은 문의가 없어요.</div>')+'<p class="soft">문의는 나에게만 보여요. 새로고침을 누르면 새로 온 문의를 불러와요.</p></section>';
+};
 const joinBox=()=>!isOwner()||tour?'':`<section class="joins"><h2>마이 코지월드 가입자</h2>${!joins?'<div class="note">가입자 수를 불러오지 못했어요. 인터넷 연결과 Firebase 규칙을 확인하고 새로고침을 눌러 주세요.</div>':`<div class="stats"><div><strong>${num(joins.all)}</strong>모두</div><div><strong>${num(joins.boss)}</strong>부모님 · 선생님</div><div><strong>${num(joins.all-joins.boss)}</strong>아이</div></div><p><b>새로 가입</b> 오늘 ${num(joins.now)}명 · 최근 7일 ${num(joins.seven)}명</p><p class="soft">이 숫자는 나에게만 보여요. 전에 가입한 아이디는 앱을 다시 열 때 더해져요.</p>`}</section>`;
 const as=(o,f)=>{const k=S;S=o;try{return f()}finally{S=k}}; /* 다른 아이의 기록으로 계산하기 */
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':m<43200?Math.floor(m/1440)+'일 전':key(new Date(t)).replace(/-/g,'.')};
@@ -506,7 +524,7 @@ async function bossIn(){
 }
 async function bossLoad(){
   if(busyBoss)return;busyBoss=true;
-  try{const J=isOwner()?CLOUD.joins(today(),plus(today(),-6)).catch(e=>{console.warn(e.code||e);return null}):null;const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze);preview(k)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));joins=await J;bossDraw()}
+  try{const J=isOwner()?CLOUD.joins(today(),plus(today(),-6)).catch(e=>{console.warn(e.code||e);return null}):null,Q=isOwner()?CLOUD.asks().catch(e=>{console.warn(e.code||e);return null}):null;const g=await CLOUD.group();RULE=g?ruleOf(g):SOLO;kids=(await CLOUD.kids()).map(k=>{if(k.isle)try{k.S=clean(JSON.parse(k.isle.data));k.at=k.isle.rev;as(k.S,freeze);preview(k)}catch(e){k.bad=true}delete k.isle;return k}).sort((a,b)=>a.id.localeCompare(b.id,'ko'));joins=await J;asks=await Q;if(asks){const k='my-island-asks';asksOld=localStorage.getItem(k)||'';if(asks[0])localStorage.setItem(k,asks[0].at)}bossDraw()}
   catch(e){console.warn(e.code||e);if(e.code==='LOGIN_AGAIN')bossErr(e);else $('#boss').innerHTML=`<div class="wait"><p>${WHY[e.code]||'불러오지 못했어요.'}</p><button class="main" data-a="bossLoad">다시 해 보기</button><button data-a="logoutYes">로그아웃</button></div>`}
   busyBoss=false;
 }
@@ -526,8 +544,8 @@ function kidRow(k){
 }
 function bossDraw(){
   const y=$('#boss').scrollTop;
-  $('#boss').innerHTML=`<div class="in"><header><div><small>관리자 페이지</small><h1>${esc(RULE.name||CLOUD.user.id)}</h1></div><div class="row"><button data-a="tourStart">사용법</button><button data-a="bossLoad">새로고침</button><button data-a="account">내 계정</button></div></header>
-  ${joinBox()}  <section><div class="top"><h2>아이들 ${kids.length}명</h2><div class="row"><button class="main" data-a="kidForm" data-v="new">아이디 만들어 주기</button><button data-a="kidForm" data-v="old">쓰던 아이디 연결</button></div></div>
+  $('#boss').innerHTML=`<div class="in"><header><div><small>관리자 페이지</small><h1>${esc(RULE.name||CLOUD.user.id)}</h1></div><div class="row"><button data-a="tourStart">사용법</button>${isOwner()?'':'<button data-a="contact">문의하기</button>'}<button data-a="bossLoad">새로고침</button><button data-a="account">내 계정</button></div></header>
+  ${askBox()}${joinBox()}  <section><div class="top"><h2>아이들 ${kids.length}명</h2><div class="row"><button class="main" data-a="kidForm" data-v="new">아이디 만들어 주기</button><button data-a="kidForm" data-v="old">쓰던 아이디 연결</button></div></div>
   ${kids.length?`<ul class="kids">${kids.map(kidRow).join('')}</ul>`:'<div class="note">아직 아이가 없어요. 새 아이디를 만들어 주거나, 아이가 이미 쓰는 아이디를 연결해 주세요.</div>'}</section>
   ${kids.length?bossMail():''}
   <section class="rules"><h2>미션과 코인 규칙</h2><p class="soft">위의 모든 아이에게 똑같이 적용돼요.</p>
@@ -756,6 +774,16 @@ async saveRule(v,b){
   try{await CLOUD.setGroup(g);RULE=ruleOf(g);bossDraw();toast('규칙을 저장했어요.')}catch(e){b.disabled=false;if(e.http===403)er('저장하지 못했어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.');else bossErr(e)}
 },
 async app(){if(!install)return appGuide();const e=install;install=null;try{await e.prompt()}catch(x){appGuide()}},
+contact(){note={k:'idea',t:''};contact()},
+askKind(v){note={k:v,t:$('#ctext').value};contact()},
+async askSend(v,b){
+  const t=$('#ctext').value.trim();if(!t){$('#ctext').focus();return void($('#err').textContent='내용을 적어 주세요.')}
+  note.t=t;b.disabled=true;$('#err').textContent='';
+  try{await CLOUD.ask({k:note.k,t,id:CLOUD.user.id,info:askInfo().slice(0,200)});if(!D.open||$('#ctext')?.value.trim()!==t)return;note.t='';tune([659,784,988]);ask('<h2>잘 전해졌어요!</h2><p>소중한 의견 고마워요. 하나씩 꼼꼼히 읽어 볼게요.</p><div class="row"><button class="main" data-a="close">닫기</button></div>')}
+  catch(e){console.warn(e.code||e);b.disabled=false;const m=$('#err');if(m)m.textContent=e.code==='ASK_FULL'?'보낸 문의가 10개 있어요. 달림쌤이 확인한 뒤에 다시 보내 주세요.':e.code==='OFFLINE'?WHY.OFFLINE:'보내지 못했어요. 조금 뒤에 다시 해 주세요.'}
+},
+askDone(v){const q=asks?.find(q=>q.key===v);if(q)ask(`<h2>이 문의를 지울까요?</h2><div class="note">${esc(q.t.slice(0,80))}${q.t.length>80?'…':''}</div><p>지우면 다시 볼 수 없어요.</p><div class="row"><button class="main" data-a="askDel" data-v="${esc(v)}">지우기</button><button data-a="close">그대로 두기</button></div>`)},
+async askDel(v,b){b.disabled=true;try{await CLOUD.askDel(v);asks=asks.filter(q=>q.key!==v);close();bossDraw();toast('문의를 지웠어요')}catch(e){console.warn(e.code||e);close();toast('지우지 못했어요. 조금 뒤에 다시 해 주세요.')}},
 async copyLink(){let ok=true;try{await navigator.clipboard.writeText(LINK)}catch(e){ok=false}const m=$('#copied');if(m)m.textContent=ok?'복사했어요!':'복사하지 못했어요. 위의 주소를 길게 눌러 복사해 주세요.'},
 account(){ask(top2('h1','내 계정')+`<div class="gl"><div>아이디<br><b>${esc(CLOUD.user.id)}</b></div><button data-a="logoutYes">로그아웃</button></div><div class="gl"><div>찾기용 이메일<br><small class="soft">${esc(CLOUD.user.mail)||'비밀번호를 잊었을 때 써요'}</small></div><button data-a="mailForm">${CLOUD.user.mail?'바꾸기':'등록하기'}</button></div><div class="gl"><div>비밀번호</div><button data-a="pwForm">바꾸기</button></div>${appRow()}<p class="soft">계정 번호 <span class="uid">${esc(CLOUD.user.uid)}</span></p>`,true)},
 retry(){enterCloud()},

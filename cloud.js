@@ -106,6 +106,14 @@ const enlist=async(uid,o,t)=>{try{await write(`joins/${uid}?currentDocument.exis
 CLOUD.enlist=async(d,boss)=>{const u=CLOUD.user;if(!u||u.joined)return;await enlist(u.uid,{d:u.fresh?d:'',boss},await auth());if(CLOUD.user===u){u.joined=1;delete u.fresh;keep()}};
 const count=async(t,w)=>{const r=await call(`${DOCS}:runAggregationQuery`,{method:'POST',headers:bear(t),body:JSON.stringify({structuredAggregationQuery:{aggregations:[{alias:'n',count:{}}],structuredQuery:{from:[{collectionId:'joins'}],...(w?{where:{fieldFilter:{field:{fieldPath:w[0]},op:w[1],value:w[2]}}}:{})}}})});return+r[0].result.aggregateFields.n.integerValue};
 CLOUD.joins=async(day,week)=>{const t=await auth(),[all,boss,now,seven]=await Promise.all([count(t),count(t,['boss','EQUAL',{integerValue:'1'}]),count(t,['d','EQUAL',{stringValue:day}]),count(t,['d','GREATER_THAN_OR_EQUAL',{stringValue:week}])]);return{all,boss,now,seven}};
+/* 문의: asks/{보낸 uid}_{0~9}. 한 아이디가 열 개까지 보낼 수 있고, 사이트 주인이 읽고 지우면 자리가 다시 납니다 */
+CLOUD.ask=async o=>{
+  const t=await auth(),u=CLOUD.user.uid;
+  for(let i=0;i<10;i++){const p=`asks/${u}_${i}`;if(await read(p,t))continue;await write(p+'?currentDocument.exists=false',o,t);return}
+  throw fail('ASK_FULL');
+};
+CLOUD.asks=async()=>{const r=await call(`${DOCS}/asks?pageSize=300`,{headers:bear(await auth())});return(r.documents||[]).map(d=>({...dec(d),key:d.name.split('/').pop(),at:d.createTime})).sort((a,b)=>b.at.localeCompare(a.at))};
+CLOUD.askDel=async key=>call(`${DOCS}/asks/${key}`,{method:'DELETE',headers:bear(await auth())});
 const join=async(id,r)=>{
   const m=await read('members/'+r.localId,r.idToken);if(m)throw fail(dec(m).admin===CLOUD.user.uid?'ALREADY':'TAKEN');
   await write('members/'+r.localId,{admin:CLOUD.user.uid,id},r.idToken);
